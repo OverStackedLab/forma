@@ -6,7 +6,7 @@ import {
   IDLE_DRAG_CURSOR,
   moveDragCursor,
   type DragCursorPointer,
-} from './dragCursor';
+} from './DragCursor';
 
 function pointer(overrides: Partial<DragCursorPointer> = {}): DragCursorPointer {
   return { pointerId: 1, clientX: 0, clientY: 0, button: 0, ...overrides };

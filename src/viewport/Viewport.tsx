@@ -14,7 +14,7 @@ import { useDocumentStore } from '@/store/documentStore';
 import { useUiStore } from '@/store/uiStore';
 import { combinedWorldBounds } from './bounds';
 import { CameraController } from './CameraController';
-import { DragCursor } from './dragCursor';
+import { DragCursor } from './DragCursor';
 import { GizmoController } from './GizmoController';
 import { MeasureController } from './MeasureController';
 import { ModelBuilder } from './ModelBuilder';

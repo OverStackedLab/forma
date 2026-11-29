@@ -10,15 +10,15 @@ export type DragCursorPointer = {
 
 export type DragCursorPhase = {
   pointerId: number | null;
-  x: number;
-  y: number;
+  originX: number;
+  originY: number;
   grabbing: boolean;
 };
 
 export const IDLE_DRAG_CURSOR: DragCursorPhase = {
   pointerId: null,
-  x: 0,
-  y: 0,
+  originX: 0,
+  originY: 0,
   grabbing: false,
 };
 
@@ -29,13 +29,13 @@ export const IDLE_DRAG_CURSOR: DragCursorPhase = {
 export function beginDragCursor(phase: DragCursorPhase, event: DragCursorPointer): DragCursorPhase {
   if (phase.pointerId !== null) return phase;
   if (event.button < 0 || event.button > 2) return phase;
-  return { pointerId: event.pointerId, x: event.clientX, y: event.clientY, grabbing: false };
+  return { pointerId: event.pointerId, originX: event.clientX, originY: event.clientY, grabbing: false };
 }
 
 /** Closed hand once the pointer has actually moved; a click stays the arrow. */
 export function moveDragCursor(phase: DragCursorPhase, event: DragCursorPointer): DragCursorPhase {
   if (phase.pointerId !== event.pointerId || phase.grabbing) return phase;
-  const travel = Math.hypot(event.clientX - phase.x, event.clientY - phase.y);
+  const travel = Math.hypot(event.clientX - phase.originX, event.clientY - phase.originY);
   if (travel < DRAG_CURSOR_THRESHOLD_PX) return phase;
   return { ...phase, grabbing: true };
 }
