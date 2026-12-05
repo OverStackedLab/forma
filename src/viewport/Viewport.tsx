@@ -210,7 +210,11 @@ export function Viewport() {
     );
     const unsubTemporaryPan = useUiStore.subscribe(
       (s) => s.temporaryPan,
-      (active) => { if (active) measure.setPreview(null); },
+      (active) => {
+        dragCursor.setTemporaryPan(active);
+        if (active) measure.setPreview(null);
+      },
+      { fireImmediately: true },
     );
     scene.setPanMode(effectiveGizmoMode() === 'pan');
     const unsubViewMode = useUiStore.subscribe(
