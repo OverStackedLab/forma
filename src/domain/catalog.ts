@@ -153,6 +153,23 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     'ash',
   ),
   {
+    // IKEA BAGGANÄS 903.384.17: round black knob, Ø21 × 24 mm projection.
+    id: 'bagganas',
+    label: 'BAGGANÄS knob black 21 mm',
+    w: 21,
+    h: 21,
+    d: 24,
+    icon: 'panel_knob',
+    shape: 'bagganas',
+    category: 'hardware',
+    description: 'Ø21×24 mm · black · IKEA 903.384.17',
+    thicknessAxis: null,
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1],
+    finishId: 'matte-black',
+  },
+  {
     // IKEA MATMÄSSIG 104.670.93: 59 cm induction hob, 56×49 cm worktop cutout.
     id: 'matmassig-590',
     label: 'MATMÄSSIG hob 59 cm',
