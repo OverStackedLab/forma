@@ -53,7 +53,7 @@ import {
   selectionTogglingGroup,
   selectionUnits,
 } from '@/domain/parts';
-import { eulerDegreesToQuaternion, invertQuaternion, multiplyQuaternions, quaternionToEulerDegrees } from '@/domain/rotation';
+import { eulerDegreesToQuaternion, invertQuaternion, multiplyQuaternions, quaternionToEulerDegrees, type EulerDegrees } from '@/domain/rotation';
 import {
   halfExtentAlongNormalMm,
   orientedHalfExtentsMm,
@@ -82,7 +82,7 @@ import {
   snapshotDocument,
   useDocumentStore,
 } from './documentStore';
-import { clearHistory, commit, syncHistoryDocumentMeta } from './history';
+import { clearHistory, commit, syncHistoryDocumentMeta, syncHistoryNotes } from './history';
 import { loadFormaText, SCHEMA_VERSION } from './persistence';
 import { useUiStore } from './uiStore';
 
@@ -172,7 +172,8 @@ function frameInsertedParts(ids: readonly string[], placement?: DropPlacement): 
 }
 
 export function addCustomPanel(presetId: string, placement?: DropPlacement): void {
-  const preset = PANEL_PRESETS.find((p) => p.id === presetId) ?? PANEL_PRESETS[0]!;
+  const preset = PANEL_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
   const s = doc();
   const id = nextCustomId();
   const halfExtents = orientedHalfExtentsMm(preset, preset.defaultQuaternion);
@@ -186,6 +187,7 @@ export function addCustomPanel(presetId: string, placement?: DropPlacement): voi
         placement.point.z + placement.normal.z * supportMm / 1000,
       ]
     : [nextInsertionX(s, halfExtents.x), halfExtents.y / 1000, 0];
+  const finish = preset.finishId ? findFinish(preset.finishId) : undefined;
 
   commit(() => {
     useDocumentStore.setState((prev) => ({
@@ -213,6 +215,14 @@ export function addCustomPanel(presetId: string, placement?: DropPlacement): voi
           scale: [1, 1, 1],
         },
       },
+      ...(finish
+        ? {
+            overrides: {
+              ...prev.overrides,
+              [id]: { material: finish.materialId, color: finish.colorId },
+            },
+          }
+        : {}),
     }));
   });
 
@@ -245,7 +255,8 @@ function cabinetInsertionOrigin(
 
 /** Adds a complete open-front cabinet as one named, selectable group. */
 export function addCabinetPreset(presetId: string, placement?: DropPlacement): void {
-  const preset = CABINET_PRESETS.find((candidate) => candidate.id === presetId) ?? CABINET_PRESETS[0]!;
+  const preset = CABINET_PRESETS.find((candidate) => candidate.id === presetId);
+  if (!preset) return;
   const state = doc();
   const layout = buildCabinetLayout(preset);
   const supportMm = placement
@@ -324,7 +335,8 @@ export function addCabinetPreset(presetId: string, placement?: DropPlacement): v
 
 /** Adds a four-piece drawer box as one named, selectable group. */
 export function addDrawerPreset(presetId: string, placement?: DropPlacement): void {
-  const preset = DRAWER_PRESETS.find((candidate) => candidate.id === presetId) ?? DRAWER_PRESETS[0]!;
+  const preset = DRAWER_PRESETS.find((candidate) => candidate.id === presetId);
+  if (!preset) return;
   const state = doc();
   const layout = buildDrawerLayout(preset);
   const supportMm = placement
@@ -1468,15 +1480,16 @@ export function setSelectionRotationAxis(
   ids: readonly string[],
   axis: 'x' | 'y' | 'z',
   degrees: number,
+  displayedAngles?: EulerDegrees,
 ): void {
   if (!Number.isFinite(degrees) || ids.length < 1) return;
   const members = ids.map((id) => ({ id, transform: transformOf(id) }));
   const reference = members[0]?.transform.quaternion;
   if (!reference) return;
-  const euler = quaternionToEulerDegrees(reference);
-  if (Math.abs(euler[axis] - degrees) < 1e-6) return;
-  euler[axis] = degrees;
-  const delta = multiplyQuaternions(eulerDegreesToQuaternion(euler), invertQuaternion(reference));
+  const angles = displayedAngles ?? quaternionToEulerDegrees(reference);
+  if (Math.abs(angles[axis] - degrees) < 1e-6) return;
+  const target = eulerDegreesToQuaternion({ ...angles, [axis]: degrees });
+  const delta = multiplyQuaternions(target, invertQuaternion(reference));
   const count = members.length;
   const pivot = [0, 1, 2].map(
     (index) => members.reduce((sum, item) => sum + item.transform.position[index]!, 0) / count,
@@ -1586,14 +1599,19 @@ export function setGroupSizeAxis(
 /**
  * Sets one axis of a part's rotation directly, in degrees — the numeric
  * counterpart to dragging the rotate gizmo. The other two axes keep their
- * current values, read back from the stored quaternion.
+ * current values, using the displayed angles when editing in Properties.
  */
-export function setRotationAxis(id: string, axis: 'x' | 'y' | 'z', degrees: number): void {
+export function setRotationAxis(
+  id: string,
+  axis: 'x' | 'y' | 'z',
+  degrees: number,
+  displayedAngles?: EulerDegrees,
+): void {
   if (!Number.isFinite(degrees)) return;
   const current = transformOf(id);
-  const euler = quaternionToEulerDegrees(current.quaternion);
-  euler[axis] = degrees;
-  const quaternion = eulerDegreesToQuaternion(euler);
+  const angles = displayedAngles ?? quaternionToEulerDegrees(current.quaternion);
+  if (Math.abs(angles[axis] - degrees) < 1e-6) return;
+  const quaternion = eulerDegreesToQuaternion({ ...angles, [axis]: degrees });
   commit(() => {
     useDocumentStore.setState((s) => ({
       transforms: { ...s.transforms, [id]: { ...current, quaternion } },
@@ -1706,6 +1724,7 @@ export function saveVersion(): void {
     label: `Version ${s.versions.length + 1}`,
     createdAt: Date.now(),
     doc: snapshotDocument(s),
+    notes: s.notes,
   };
   useDocumentStore.getState().setVersions([...s.versions, version], id);
   // Versions live outside commit(); keep stacked snapshots from resurrecting
@@ -1735,6 +1754,7 @@ export function downloadVersion(id: string): void {
   const document: FormaDocument = {
     ...structuredClone(version.doc),
     docTitle: doc().docTitle,
+    notes: version.notes ?? '',
     versions: [],
     currentVersionId: null,
   };
@@ -1767,6 +1787,17 @@ export function renameDocument(title: string): void {
   syncHistoryDocumentMeta();
 }
 
+/**
+ * Replaces the design notes. Like the title, notes are document metadata, not
+ * a geometry edit: not wrapped in commit(), so typing never floods Undo, and
+ * stacked snapshots are patched so Undo cannot revert the text either.
+ */
+export function setNotes(notes: string): void {
+  if (doc().notes === notes) return;
+  useDocumentStore.getState().setNotes(notes);
+  syncHistoryNotes();
+}
+
 // ─── File ────────────────────────────────────────────────────────────────────
 
 /** Starts a clean local document while keeping workspace display preferences. */
@@ -1785,6 +1816,7 @@ export function newDocument(): void {
     measurePoints: [],
     marquee: null,
     historyOpen: false,
+    notesOpen: false,
   });
   ui().showToast('New design created');
 }
@@ -1840,6 +1872,7 @@ function serializeCurrentDocument(): string {
   const document: FormaDocument = {
     ...snapshotDocument(state),
     docTitle: state.docTitle,
+    notes: state.notes,
     versions: state.versions,
     currentVersionId: state.currentVersionId,
   };
@@ -1867,6 +1900,7 @@ export async function openFile(file: File): Promise<void> {
     useDocumentStore.getState().replaceSnapshot(structuredClone(next));
     useDocumentStore.setState({
       docTitle: title,
+      notes: next.notes,
       versions: next.versions,
       currentVersionId: next.currentVersionId,
     });

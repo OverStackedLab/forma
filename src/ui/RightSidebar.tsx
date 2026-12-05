@@ -14,8 +14,8 @@ import { OAK_GRAIN_URL } from '@/domain/oakGrain';
 import { WALNUT_GRAIN_URL } from '@/domain/walnutGrain';
 import { cabinetContainingSelection, groupMatching, selectionPositionMetres, selectionUnits } from '@/domain/parts';
 import { restorableCabinetGroup } from '@/domain/restoreCabinet';
-import { quaternionToEulerDegrees } from '@/domain/rotation';
-import type { CabinetConfig } from '@/domain/types';
+import { eulerDegreesToQuaternion, quaternionToEulerDegrees, type EulerDegrees } from '@/domain/rotation';
+import type { CabinetConfig, Transform } from '@/domain/types';
 import { convertedValue, convertRange, toMm, DISPLAY_UNIT_NAMES, type DisplayUnit } from '@/domain/units';
 import { dividerPositions, shelfPositions } from '@/domain/cabinets';
 import { DRAWER_DIM_LIMITS } from '@/domain/drawers';
@@ -207,6 +207,54 @@ function SelectionPositionFields({
   );
 }
 
+/**
+ * XYZ angles are not unique. Keep the representation the user is editing
+ * while it describes the current orientation instead of folding Y back at
+ * ±90° on each input event. External changes still read from the model.
+ */
+function RotationSliders({
+  quaternion,
+  prefix = '',
+  onChange,
+}: {
+  quaternion: Transform['quaternion'];
+  prefix?: string;
+  onChange: (axis: keyof EulerDegrees, degrees: number, angles: EulerDegrees) => void;
+}) {
+  const [edit, setEdit] = useState<{
+    angles: EulerDegrees;
+    quaternion: Transform['quaternion'];
+  } | null>(null);
+  // q and -q describe the same orientation. Allow rounding from group rotation.
+  const dot = edit ? quaternion.reduce((sum, value, index) => sum + value * edit.quaternion[index]!, 0) : 0;
+  const angles = edit && Math.abs(Math.abs(dot) - 1) < 1e-12
+    ? edit.angles
+    : quaternionToEulerDegrees(quaternion);
+
+  return ROTATION_AXES.map(({ axis, label }) => (
+    <SliderField
+      key={axis}
+      label={`${prefix}${label}`}
+      value={Math.round(angles[axis] * 10) / 10}
+      min={ROTATION_LIMITS.min}
+      max={ROTATION_LIMITS.max}
+      step={ROTATION_LIMITS.step}
+      unit="°"
+      unitName="degrees"
+      onChange={(value) => {
+        if (!Number.isFinite(value)) return;
+        // Number entry can exceed the slider's range; wrap only those values
+        // so both -180° and +180° remain distinct slider endpoints.
+        const wrapped = value % 360;
+        const degrees = wrapped > 180 ? wrapped - 360 : wrapped < -180 ? wrapped + 360 : wrapped;
+        const next = { ...angles, [axis]: degrees };
+        setEdit({ angles: next, quaternion: eulerDegreesToQuaternion(next) });
+        onChange(axis, degrees, angles);
+      }}
+    />
+  ));
+}
+
 function SelectionRotationFields({
   partIds,
   asGroup,
@@ -214,27 +262,17 @@ function SelectionRotationFields({
   partIds: readonly string[];
   asGroup: boolean;
 }) {
-  const transforms = useDocumentStore((state) => state.transforms);
-  const reference = transforms[partIds[0] ?? ''] ?? IDENTITY_TRANSFORM;
-  const euler = quaternionToEulerDegrees(reference.quaternion);
-  const prefix = asGroup ? 'Group ' : '';
+  const reference = useDocumentStore((s) => s.transforms[partIds[0] ?? '']) ?? IDENTITY_TRANSFORM;
 
   return (
     <>
       <SectionHeader>{asGroup ? 'Group Rotation' : 'Rotation'}</SectionHeader>
-      {ROTATION_AXES.map(({ axis, label }) => (
-        <SliderField
-          key={axis}
-          label={`${prefix}${label}`}
-          value={Math.round(euler[axis] * 10) / 10}
-          min={ROTATION_LIMITS.min}
-          max={ROTATION_LIMITS.max}
-          step={ROTATION_LIMITS.step}
-          unit="°"
-          unitName="degrees"
-          onChange={(value) => setSelectionRotationAxis(partIds, axis, value)}
-        />
-      ))}
+      <RotationSliders
+        key={JSON.stringify(partIds)}
+        quaternion={reference.quaternion}
+        prefix={asGroup ? 'Group ' : ''}
+        onChange={(axis, value, angles) => setSelectionRotationAxis(partIds, axis, value, angles)}
+      />
       <p className="mb-4 text-[10.5px] leading-relaxed text-ink/35">
         Rotation uses the shared pivot; every selected part turns together.
       </p>
@@ -287,24 +325,15 @@ function SelectionSizeFields({
  */
 function RotationFields({ partId }: { partId: string }) {
   const transform = useDocumentStore((s) => s.transforms[partId]) ?? IDENTITY_TRANSFORM;
-  const euler = quaternionToEulerDegrees(transform.quaternion);
 
   return (
     <>
       <SectionHeader>Rotation</SectionHeader>
-      {ROTATION_AXES.map(({ axis, label }) => (
-        <SliderField
-          key={axis}
-          label={label}
-          value={Math.round(euler[axis] * 10) / 10}
-          min={ROTATION_LIMITS.min}
-          max={ROTATION_LIMITS.max}
-          step={ROTATION_LIMITS.step}
-          unit="°"
-          unitName="degrees"
-          onChange={(v) => setRotationAxis(partId, axis, v)}
-        />
-      ))}
+      <RotationSliders
+        key={partId}
+        quaternion={transform.quaternion}
+        onChange={(axis, value, angles) => setRotationAxis(partId, axis, value, angles)}
+      />
       <hr className="my-4 border-hairline" />
     </>
   );

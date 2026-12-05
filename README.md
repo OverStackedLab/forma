@@ -34,6 +34,14 @@ npm run test:watch # vitest in watch mode
 npm run test:e2e   # browser smoke tests (Playwright)
 ```
 
+### Browser smoke coverage
+
+Install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e`.
+The enabled suite covers the editor, file round trips, camera navigation, and rotation.
+Older cases in `e2e/quarantined/` are excluded from the run until migrated to supported
+catalog items and current controls. Forma CI runs type checks, unit tests, and the
+enabled browser suite on PRs targeting `dev`, and retains Playwright traces on failure.
+
 ## Structure
 
 React + Vite + TypeScript, Zustand for state, three.js for the viewport,

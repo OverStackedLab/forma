@@ -7,6 +7,8 @@ import {
   AppWindow,
   DoorClosed,
   Download,
+  Droplets,
+  Flame,
   Frame,
   Eye,
   EyeOff,
@@ -22,6 +24,7 @@ import {
   Move,
   PanelLeft,
   PanelRight,
+  PanelTop,
   RectangleHorizontal,
   Redo2,
   Refrigerator,
@@ -31,6 +34,7 @@ import {
   Scaling,
   Scissors,
   Sparkles,
+  StickyNote,
   Undo2,
   Upload,
   X,
@@ -57,6 +61,7 @@ const ICONS: Record<string, LucideIcon> = {
   new_file: FilePlus2,
   sidebar_left: PanelLeft,
   sidebar_right: PanelRight,
+  notes: StickyNote,
 
   // View mode tabs
   model: Box,
@@ -79,6 +84,7 @@ const ICONS: Record<string, LucideIcon> = {
 
   // Library panels
   panel_shelf: Rows3,
+  panel_countertop: PanelTop,
   panel_flat: PanelLeft,
   panel_back: RectangleHorizontal,
   panel_divider: Columns2,
@@ -90,6 +96,8 @@ const ICONS: Record<string, LucideIcon> = {
   panel_leg: Cylinder,
   appliance_fridge: Refrigerator,
   appliance_hob: Grid2x2,
+  appliance_dishwasher: Droplets,
+  appliance_oven: Flame,
   cabinet: Box,
   drawer: Layers,
 };

@@ -162,6 +162,12 @@ function inferredPreset(label: string) {
     return PANEL_PRESETS.find((preset) => preset.id === 'fridge-600');
   if (normalized.includes('hob') || normalized.includes('matm'))
     return PANEL_PRESETS.find((preset) => preset.id === 'matmassig-590');
+  if (normalized.includes('dishwasher'))
+    return PANEL_PRESETS.find((preset) => preset.id === 'lagan-dishwasher-600');
+  if (normalized.includes('oven') || normalized.includes('horno'))
+    return PANEL_PRESETS.find((preset) => preset.id === 'lagan-oven-white-600');
+  if (normalized.includes('lagan'))
+    return PANEL_PRESETS.find((preset) => preset.id === 'lagan-dishwasher-600');
   if (normalized.includes('axstad'))
     return PANEL_PRESETS.find((preset) => preset.id === 'axstad-glass-400');
   if (normalized.includes('bodbyn') && normalized.includes('glass'))
@@ -196,6 +202,8 @@ function normalizePart(value: unknown): CustomPart | null {
     && part.shape !== 'bodbyn-muntin-glass'
     && part.shape !== 'fridge'
     && part.shape !== 'hob'
+    && part.shape !== 'dishwasher'
+    && part.shape !== 'oven'
   )
     return null;
   const clampDimension = (axis: 'w' | 'h' | 'd') => {
@@ -470,6 +478,7 @@ function normalize(value: unknown, legacyAxes = false): FormaDocument {
       label: version.label,
       createdAt: version.createdAt,
       doc: normalizeSnapshot(version.doc, legacyAxes),
+      ...(typeof version.notes === 'string' ? { notes: version.notes } : {}),
     });
   }
   const currentVersionId =
@@ -479,6 +488,8 @@ function normalize(value: unknown, legacyAxes = false): FormaDocument {
   return {
     ...snapshot,
     docTitle: typeof raw.docTitle === 'string' && raw.docTitle.trim() ? raw.docTitle : base.docTitle,
+    // Optional field: documents saved before notes existed load with none.
+    notes: typeof raw.notes === 'string' ? raw.notes : base.notes,
     versions,
     currentVersionId,
   };
@@ -547,6 +558,7 @@ function stripActions(state: FormaDocument & Record<string, unknown>): FormaDocu
     transforms: state.transforms,
     groups: state.groups,
     docTitle: state.docTitle,
+    notes: state.notes,
     versions: state.versions,
     currentVersionId: state.currentVersionId,
   };
