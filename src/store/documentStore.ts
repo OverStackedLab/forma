@@ -37,22 +37,27 @@ export function createDefaultDocument(): FormaDocument {
 }
 
 export type DocumentStore = FormaDocument & {
+  /** Ephemeral identity of the current locally open design (never serialized). */
+  documentEpoch: number;
   /** Replaces the whole undoable slice — used by undo, redo and version restore. */
   replaceSnapshot: (snapshot: DocumentSnapshot) => void;
   setVersions: (versions: SavedVersion[], currentVersionId: string | null) => void;
   setDocTitle: (title: string) => void;
   setNotes: (notes: string) => void;
-  hydrate: (doc: FormaDocument) => void;
+  hydrate: (doc: FormaDocument, replaceActive?: boolean) => void;
 };
 
 export const useDocumentStore = create<DocumentStore>()(
   subscribeWithSelector((set) => ({
     ...createDefaultDocument(),
+    documentEpoch: 0,
     replaceSnapshot: (snapshot) => set({ ...snapshot }),
     setVersions: (versions, currentVersionId) => set({ versions, currentVersionId }),
     setDocTitle: (docTitle) => set({ docTitle }),
     setNotes: (notes) => set({ notes }),
-    hydrate: (doc) => set({ ...doc }),
+    hydrate: (doc, replaceActive = false) => set((state) => ({
+      ...doc, documentEpoch: state.documentEpoch + (replaceActive ? 1 : 0),
+    })),
   })),
 );
 
