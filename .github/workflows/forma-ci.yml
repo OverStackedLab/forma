@@ -26,8 +26,11 @@ jobs:
       - name: Run Chromium smoke tests
         id: chromium
         run: npm run test:e2e
+      - name: Run mocked cloud-save browser tests
+        id: cloud
+        run: npm run test:e2e:cloud
       - name: Upload failing Chromium traces
-        if: ${{ failure() && steps.chromium.outcome == 'failure' }}
+        if: ${{ failure() && (steps.chromium.outcome == 'failure' || steps.cloud.outcome == 'failure') }}
         uses: actions/upload-artifact@v5
         with:
           name: chromium-test-results

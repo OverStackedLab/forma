@@ -5,6 +5,7 @@ import { useDocumentStore } from '@/store/documentStore';
 import { canRedo, canUndo, historyStore, redo, undo } from '@/store/history';
 import { useUiStore, type ViewMode } from '@/store/uiStore';
 import { Button } from './primitives/Button';
+import { CloudWorkspace } from './CloudWorkspace';
 import { IconButton } from './primitives/IconButton';
 import { Icon } from './primitives/Icon';
 import { InlineRename } from './primitives/InlineRename';
@@ -150,6 +151,7 @@ export function Toolbar() {
         <IconButton icon="new_file" label="New File" onClick={requestNewFile} />
         <IconButton icon="save_file" label="Save to File" onClick={() => setSavePrompt('save')} />
         <OpenFileButton />
+        <CloudWorkspace />
         <div className="h-5 w-px flex-none bg-white/10" />
         <button
           type="button"

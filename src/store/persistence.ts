@@ -24,7 +24,7 @@ import type {
   SavedVersion,
   Transform,
 } from '@/domain/types';
-import { createDefaultDocument, useDocumentStore } from './documentStore';
+import { createDefaultDocument, useDocumentStore, type DraftCloudLink } from './documentStore';
 import { useUiStore } from './uiStore';
 
 const STORAGE_KEY = 'forma:doc';
@@ -45,6 +45,7 @@ const SCHEMA_VERSION = 5;
 const DEBOUNCE_MS = 600;
 
 type Envelope = { schemaVersion: number; doc: FormaDocument };
+type AutosaveEnvelope = Envelope & { cloudLink?: DraftCloudLink };
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): UnknownRecord | null {
@@ -96,12 +97,7 @@ export type FormaLoadResult =
   | { ok: true; doc: FormaDocument }
   | { ok: false; reason: FormaLoadFailure };
 
-/**
- * Parses a `.forma.json` body. Strips a UTF-8 BOM, accepts a string
- * schemaVersion, and treats a truncated empty save as empty rather than
- * invalid JSON.
- */
-export function loadFormaText(raw: string): FormaLoadResult {
+function parseFormaText(raw: string): { ok: true; value: unknown } | Extract<FormaLoadResult, { ok: false }> {
   const text = raw.replace(/^\uFEFF/, '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   let parsed: unknown;
@@ -117,7 +113,14 @@ export function loadFormaText(raw: string): FormaLoadResult {
       return { ok: false, reason: 'invalid-json' };
     }
   }
-  const doc = migrate(parsed);
+  return { ok: true, value: parsed };
+}
+
+/** Parses an imported design without restoring local autosave metadata. */
+export function loadFormaText(raw: string): FormaLoadResult {
+  const parsed = parseFormaText(raw);
+  if (!parsed.ok) return parsed;
+  const doc = migrate(parsed.value);
   return doc ? { ok: true, doc } : { ok: false, reason: 'unsupported' };
 }
 
@@ -496,21 +499,34 @@ function normalize(value: unknown, legacyAxes = false): FormaDocument {
   };
 }
 
-export function loadDocument(): FormaDocument | null {
+function readCloudLink(value: unknown): DraftCloudLink | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+  const { project, owner, id, revision, title } = record;
+  if (typeof project !== 'string' || !project || typeof owner !== 'string' || !owner
+    || typeof id !== 'string' || !id || typeof title !== 'string'
+    || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) return undefined;
+  return { project, owner, id, revision, title };
+}
+
+export function loadDocument(): { doc: FormaDocument; cloudLink?: DraftCloudLink } | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const result = loadFormaText(raw);
-    return result.ok ? result.doc : null;
+    const parsed = parseFormaText(raw);
+    if (!parsed.ok) return null;
+    const doc = migrate(parsed.value);
+    if (!doc) return null;
+    return { doc, cloudLink: readCloudLink(asRecord(parsed.value)?.cloudLink) };
   } catch {
     return null;
   }
 }
 
-function write(doc: FormaDocument): void {
+function write(doc: FormaDocument, cloudLink?: DraftCloudLink): void {
   const ui = useUiStore.getState();
   try {
-    const envelope: Envelope = { schemaVersion: SCHEMA_VERSION, doc };
+    const envelope: AutosaveEnvelope = { schemaVersion: SCHEMA_VERSION, doc, cloudLink };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
     ui.setSaveStatus('saved', Date.now());
   } catch {
@@ -529,14 +545,15 @@ export function startAutosave(): () => void {
   const unsubscribe = useDocumentStore.subscribe((state) => {
     useUiStore.getState().setSaveStatus('saving');
     clearTimeout(timer);
-    timer = setTimeout(() => write(stripActions(state)), DEBOUNCE_MS);
+    timer = setTimeout(() => write(stripActions(state), state.cloudLink), DEBOUNCE_MS);
   });
 
   const flush = () => {
     if (timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
-    write(stripActions(useDocumentStore.getState()));
+    const state = useDocumentStore.getState();
+    write(stripActions(state), state.cloudLink);
   };
   window.addEventListener('beforeunload', flush);
 
