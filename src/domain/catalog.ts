@@ -27,6 +27,7 @@ export const COLORS: readonly Color[] = [
   // ASPUDDEN dark gray-green — muted sage charcoal foil.
   { id: 'dark-gray-green', label: 'Dark Gray-Green', tint: '#3f4a42', roughness: 0.4, metalness: 0.02 },
   { id: 'white', label: 'White', tint: '#f2f2f0', roughness: 0.32, metalness: 0.0 },
+  { id: 'off-white', label: 'Off-white', tint: '#eee8dc', roughness: 0.32, metalness: 0 },
   { id: 'brass', label: 'Brushed Brass', tint: '#b6884b', roughness: 0.3, metalness: 0.84 },
   { id: 'matte-black', label: 'Matte Black', tint: '#232323', roughness: 0.52, metalness: 0.55 },
   { id: 'steel', label: 'Brushed Steel', tint: '#9a9a9a', roughness: 0.27, metalness: 0.9 },
@@ -40,6 +41,7 @@ export const FINISHES: readonly Finish[] = [
   { id: 'dark-gray', label: 'Dark Gray', materialId: 'ash', colorId: 'dark-gray' },
   { id: 'dark-gray-green', label: 'Dark Gray-Green', materialId: 'ash', colorId: 'dark-gray-green' },
   { id: 'white', label: 'White', materialId: 'ash', colorId: 'white' },
+  { id: 'off-white', label: 'Off-white', materialId: 'ash', colorId: 'off-white' },
 ];
 
 export const HARDWARE_FINISHES: readonly Finish[] = [
@@ -88,6 +90,40 @@ function countertopPreset(
 }
 
 export const PANEL_PRESETS: readonly PanelPreset[] = [
+  {
+    // IKEA Spain 402.054.91: sold as 60×100 cm; use the measured front size.
+    id: 'bodbyn-door-600-1000',
+    label: 'BODBYN off-white door 60×100 cm',
+    w: 597,
+    h: 997,
+    d: 19,
+    icon: 'panel_door',
+    shape: 'bodbyn-door',
+    category: 'front',
+    description: '597×997×19 mm · IKEA 402.054.91',
+    thicknessAxis: 'd',
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1],
+    finishId: 'off-white',
+  },
+  {
+    // IKEA Spain 904.850.31: each 60×100 cm wall-cabinet pair uses two of these fronts.
+    id: 'bodbyn-glass-300-1000',
+    label: 'BODBYN off-white glass door 30×100 cm',
+    w: 297,
+    h: 997,
+    d: 19,
+    icon: 'panel_door',
+    shape: 'bodbyn-eight-pane-glass',
+    category: 'front',
+    description: '297×997×19 mm · IKEA 904.850.31',
+    thicknessAxis: 'd',
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1],
+    finishId: 'off-white',
+  },
   countertopPreset(
     'countertop-karlby-walnut-1860',
     'KARLBY walnut veneer',

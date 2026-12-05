@@ -486,7 +486,7 @@ export function createPartNode(
   spec: PartSpec,
   material: TMaterial,
 ): PartNode {
-  if (spec.shape === 'glass-door' || spec.shape === 'bodbyn-glass' || spec.shape === 'bodbyn-muntin-glass') {
+  if (spec.shape === 'glass-door' || spec.shape === 'bodbyn-glass' || spec.shape === 'bodbyn-muntin-glass' || spec.shape === 'bodbyn-eight-pane-glass') {
     return createGlassDoorNode(THREE, geometries, materials, spec, material);
   }
   if (spec.shape === 'bodbyn-door') {
@@ -549,7 +549,8 @@ function createGlassDoorNode(
     frames.push(frame);
   }
   const muntins: TMesh[] = [];
-  for (let i = 0; i < 2; i++) {
+  // The eight-pane front uses one vertical and three horizontal bars.
+  for (let i = 0; i < 4; i++) {
     const muntin = new THREE.Mesh(box, material);
     muntin.castShadow = true;
     muntin.receiveShadow = true;

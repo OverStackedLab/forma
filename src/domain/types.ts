@@ -22,11 +22,12 @@ export type ColorId =
   | 'dark-gray'
   | 'dark-gray-green'
   | 'white'
+  | 'off-white'
   | 'brass'
   | 'matte-black'
   | 'steel';
 /** Panel colors exposed in the UI. */
-export type FinishId = 'oak' | 'walnut' | 'ash' | 'dark-gray' | 'dark-gray-green' | 'white';
+export type FinishId = 'oak' | 'walnut' | 'ash' | 'dark-gray' | 'dark-gray-green' | 'white' | 'off-white';
 export type HardwareFinishId = 'brushed-brass' | 'matte-black' | 'brushed-steel' | 'matte-white';
 export type AppearanceFinishId = FinishId | HardwareFinishId;
 /** Library panel id — open string while the catalog is rebuilt. */
@@ -45,6 +46,7 @@ export type PanelShape =
   | 'bodbyn-door'
   | 'bodbyn-glass'
   | 'bodbyn-muntin-glass'
+  | 'bodbyn-eight-pane-glass'
   | 'fridge'
   | 'hob'
   | 'dishwasher'
