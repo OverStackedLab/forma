@@ -29,7 +29,7 @@ export function FrameButton() {
       <button
         type="button"
         className={buttonClass}
-        onClick={() => viewportApi()?.frameSelection(selectedPartIds)}
+        onClick={() => viewportApi()?.frameCurrentView(selectedPartIds)}
       >
         Frame
       </button>

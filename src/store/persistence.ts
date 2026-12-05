@@ -26,6 +26,7 @@ import type {
 } from '@/domain/types';
 import { createDefaultDocument, useDocumentStore } from './documentStore';
 import { useUiStore } from './uiStore';
+import { normalizeSceneLights } from '@/domain/sceneLights';
 
 const STORAGE_KEY = 'forma:doc';
 /** A display preference, not document data — its own key, no schema versioning. */
@@ -200,6 +201,7 @@ function normalizePart(value: unknown): CustomPart | null {
     && part.shape !== 'bodbyn-door'
     && part.shape !== 'bodbyn-glass'
     && part.shape !== 'bodbyn-muntin-glass'
+    && part.shape !== 'bodbyn-eight-pane-glass'
     && part.shape !== 'fridge'
     && part.shape !== 'hob'
     && part.shape !== 'dishwasher'
@@ -455,6 +457,7 @@ function normalizeSnapshot(value: unknown, legacyAxes = false): DocumentSnapshot
       : [],
     transforms,
     groups,
+    lights: normalizeSceneLights(doc.lights),
   };
 }
 
@@ -557,6 +560,7 @@ function stripActions(state: FormaDocument & Record<string, unknown>): FormaDocu
     hiddenIds: state.hiddenIds,
     transforms: state.transforms,
     groups: state.groups,
+    lights: state.lights,
     docTitle: state.docTitle,
     notes: state.notes,
     versions: state.versions,

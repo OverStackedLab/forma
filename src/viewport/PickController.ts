@@ -22,6 +22,7 @@ export type PickCallbacks = {
   isPanMode: () => boolean;
   isTemporaryPan: () => boolean;
   isGizmoDragging: () => boolean;
+  selectSceneLight?: (e: PointerEvent) => boolean;
   onSelect: (partId: string, additive: boolean) => void;
   onClearSelection: () => void;
   onMarqueeChange: (marquee: Marquee | null) => void;
@@ -148,6 +149,8 @@ export class PickController {
       if (point) this.callbacks.onMeasurePoint(point);
       return;
     }
+
+    if (this.callbacks.selectSceneLight?.(e)) return;
 
     const hit = this.raycast(e);
     const additive = e.shiftKey || e.metaKey || e.ctrlKey;

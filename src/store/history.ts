@@ -1,7 +1,7 @@
 import { livePartIds } from '@/domain/parts';
 import type { DocumentSnapshot, FormaDocument } from '@/domain/types';
 import { DOC_KEYS, snapshotDocument, useDocumentStore } from './documentStore';
-import { pruneSelection } from './uiStore';
+import { pruneSelection, useUiStore } from './uiStore';
 
 const MAX_DEPTH = 50;
 
@@ -144,6 +144,10 @@ export function redo(): boolean {
 function applySnapshot(snapshot: FormaDocument): void {
   useDocumentStore.getState().hydrate(structuredClone(snapshot));
   pruneSelection(livePartIds(useDocumentStore.getState().customParts));
+  const ui = useUiStore.getState();
+  if (ui.selectedLightId && !snapshot.lights.some((light) => light.id === ui.selectedLightId)) {
+    ui.clearSelection();
+  }
   // Stack entries may carry a stale currentVersionId after metadata sync
   // patches versions without rewriting which checkpoint matched that entry.
   reconcileCurrentVersion();

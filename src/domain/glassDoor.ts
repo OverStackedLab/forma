@@ -81,7 +81,7 @@ export function axstadGlassPieces(w: number, h: number, d: number): DoorPiece[] 
 
 export type FrontDimensions = { w: number; h: number; d: number };
 
-const FRAMED_FRONT_SHAPES = ['glass-door', 'bodbyn-door', 'bodbyn-glass', 'bodbyn-muntin-glass'] as const;
+const FRAMED_FRONT_SHAPES = ['glass-door', 'bodbyn-door', 'bodbyn-glass', 'bodbyn-muntin-glass', 'bodbyn-eight-pane-glass'] as const;
 
 export type FramedFrontShape = (typeof FRAMED_FRONT_SHAPES)[number];
 
