@@ -259,6 +259,10 @@ export function Viewport() {
 
     const refreshGizmo = () => gizmo.sync(effectiveGizmoMode(), gizmoSelection());
     setViewportApi({
+      frameCurrentView: (ids) => {
+        camera.frameCurrentView(ids);
+        refreshGizmo();
+      },
       frameSelection: (ids) => {
         if (ids.length) camera.frameSelection(ids);
         else camera.frameAll();
