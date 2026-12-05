@@ -257,7 +257,8 @@ export function Viewport() {
         refreshGizmo();
       },
       goToPreset: (preset) => {
-        camera.goTo(preset);
+        const ui = useUiStore.getState();
+        camera.goTo(preset, ui.viewMode === 'model' ? ui.selectedPartIds : []);
         refreshGizmo();
       },
       exportImage: () => {
