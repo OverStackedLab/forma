@@ -16,7 +16,7 @@ function buttonClass(active: boolean): string {
   ].join(' ');
 }
 
-export function GizmoToolbar() {
+export function GizmoToolbar({ onAddLight }: { onAddLight?: () => void }) {
   const gizmoMode = useUiStore((s) => s.gizmoMode);
   const gridVisible = useUiStore((s) => s.gridVisible);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
@@ -62,6 +62,15 @@ export function GizmoToolbar() {
       >
         <Icon name="snap" size={18} />
       </button>
+      {onAddLight && (
+        <button
+          type="button"
+          className="h-[34px] rounded-lg border border-canvas/12 bg-white/60 px-2.5 text-[11px] font-semibold text-canvas"
+          onClick={onAddLight}
+        >
+          Add Light
+        </button>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { arrowNudgeDeltaMm, isArrowKey, NUDGE_GRID_MM, type NudgeFrame } from '@/domain/nudge';
 import { toMm } from '@/domain/units';
 import { deleteParts, duplicateSelected, nudgeSelected, selectAll } from '@/store/actions';
+import { deleteSceneLight } from '@/store/sceneLights';
 import { redo, undo } from '@/store/history';
 import { useUiStore, type GizmoMode } from '@/store/uiStore';
 import { viewportApi } from '@/viewport/viewportApi';
@@ -123,7 +124,10 @@ export function useKeyboardShortcuts(): void {
       }
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (ui.selectedPartIds.length) {
+        if (ui.selectedLightId) {
+          e.preventDefault();
+          deleteSceneLight(ui.selectedLightId);
+        } else if (ui.selectedPartIds.length) {
           e.preventDefault();
           deleteParts(ui.selectedPartIds);
         }

@@ -16,6 +16,7 @@ export const DOC_KEYS = [
   'hiddenIds',
   'transforms',
   'groups',
+  'lights',
 ] as const satisfies readonly (keyof DocumentSnapshot)[];
 
 /** An empty scene — geometry enters through explicit library items and cabinets. */
@@ -29,6 +30,7 @@ export function createDefaultDocument(): FormaDocument {
     hiddenIds: [],
     transforms: {},
     groups: [],
+    lights: [],
     docTitle: 'Untitled Design',
     notes: '',
     versions: [],
@@ -69,6 +71,7 @@ export function snapshotDocument(
     hiddenIds: [...state.hiddenIds],
     transforms: structuredClone(state.transforms),
     groups: structuredClone(state.groups),
+    lights: structuredClone(state.lights),
   };
 }
 

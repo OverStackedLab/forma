@@ -125,6 +125,7 @@ Full-bleed WebGL canvas with DOM overlays:
 - Camera: `PerspectiveCamera(35, aspect, 0.1, 50)`, default position `(2.5, 1.5, 2.7)`, target `(0, 0.4, 0)`.
 - Renderer: `antialias:true`, `alpha:true`, `preserveDrawingBuffer:true` (required for PNG export), `shadowMap.enabled`, pixel ratio capped at 2.
 - Lighting: `HemisphereLight(0xfff4e6, 0x3a3229, 1.0)`; key `DirectionalLight(0xfff2df, 2.4)` at `(3, 5, 2.2)` casting shadows with a 1024² map; fill `DirectionalLight(0xdfe8ff, 0.35)` at `(-3, 2, -2)`.
+- User lighting: **Add Light** in Model creates and selects a point light near the camera target. Move it with the normal translation gizmo or enter a position in Properties. Properties also control color, brightness (candela), enabled state, and deletion. User lights supplement the studio rig in Render; their markers are only shown in Model. A design can contain up to 16 lights. Lights are saved with the scene but do not contribute to framing or the cut list.
 - Ground: 12×12 plane with `ShadowMaterial({opacity:0.24})`, rotated flat, receive-only.
 - Grid: `GridHelper(4, 40, 0x4a4030, 0x6b5f48)`, `transparent`, `opacity:0.65` — 100 mm cells.
 - OrbitControls: damping on at `0.08`, `minDistance:1.2`, `maxDistance:7`, `maxPolarAngle: Math.PI * 0.49` (prevents going under the floor).

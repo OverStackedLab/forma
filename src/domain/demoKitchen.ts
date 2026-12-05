@@ -19,6 +19,7 @@ export function createDemoKitchen(): FormaDocument {
     hiddenIds: [],
     transforms: {},
     groups: [],
+    lights: [],
     docTitle: 'Demo kitchen',
     notes: '',
     versions: [],

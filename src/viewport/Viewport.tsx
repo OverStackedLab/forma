@@ -10,6 +10,7 @@ import {
   resizeCabinetFromGizmo,
   setSelectedOverallDim,
 } from '@/store/actions';
+import { addSceneLight, editSceneLight } from '@/store/sceneLights';
 import { useDocumentStore } from '@/store/documentStore';
 import { useUiStore } from '@/store/uiStore';
 import { combinedWorldBounds } from './bounds';
@@ -21,6 +22,7 @@ import { ModelBuilder } from './ModelBuilder';
 import { SelectionDimensions } from './SelectionDimensions';
 import { PickController } from './PickController';
 import { SceneManager } from './SceneManager';
+import { SceneLights } from './SceneLights';
 import { SelectionOverlay } from './SelectionOverlay';
 import { computeFloorSnapTransforms } from './floorSnap';
 import { computeGroupResizeTransforms } from './groupResize';
@@ -52,6 +54,7 @@ function measureBounds(builder: ModelBuilder, ids: readonly string[]) {
 
 export function Viewport() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const addLightRef = useRef<() => void>(() => {});
   const measureLabelRef = useRef<HTMLDivElement>(null);
   const gapLabelsRef = useRef<HTMLDivElement>(null);
   const viewMode = useUiStore((s) => s.viewMode);
@@ -61,6 +64,18 @@ export function Viewport() {
     if (!container) return;
 
     const scene = new SceneManager(container);
+    const lights = new SceneLights(scene);
+    addLightRef.current = () => {
+      // Start just above the point being viewed, without orbiting or zooming.
+      const camera = scene.camera;
+      const target = scene.controls.target;
+      const span = camera.type === 'OrthographicCamera' && 'top' in camera
+        ? (camera.top - camera.bottom) / camera.zoom
+        : 'getEffectiveFOV' in camera
+          ? 2 * camera.position.distanceTo(target) * Math.tan(camera.getEffectiveFOV() * Math.PI / 360)
+          : 3;
+      addSceneLight([target.x, target.y + Math.min(0.6, span * 0.2), target.z]);
+    };
     const dragCursor = new DragCursor(scene.renderer.domElement);
     const builder = new ModelBuilder(scene.partsGroup);
     const overlay = new SelectionOverlay(builder);
@@ -74,6 +89,11 @@ export function Viewport() {
     dimensions.setLabelRoot(gapLabelsRef.current);
 
     const gizmo = new GizmoController(scene, builder, (transforms, context) => {
+      const lightId = useUiStore.getState().selectedLightId;
+      if (lightId && transforms[lightId]) {
+        editSceneLight(lightId, { position: transforms[lightId].position });
+        return;
+      }
       if (
         context.mode === 'scale' &&
         context.groupScale &&
@@ -100,6 +120,14 @@ export function Viewport() {
       isPanMode: () => effectiveGizmoMode() === 'pan',
       isTemporaryPan: () => useUiStore.getState().temporaryPan,
       isGizmoDragging: () => gizmo.isDragging,
+      selectSceneLight: (event) => {
+        const ui = useUiStore.getState();
+        if (ui.viewMode !== 'model' || effectiveGizmoMode() === 'pan') return false;
+        const id = lights.pick(event);
+        if (!id) return false;
+        ui.selectLight(id);
+        return true;
+      },
       onSelect: (partId, additive) => {
         const ui = useUiStore.getState();
         if (additive) ui.toggleSelection(partId);
@@ -160,6 +188,17 @@ export function Viewport() {
       sceneRevision += 1;
     };
 
+    const syncLights = () => {
+      const ui = useUiStore.getState();
+      lights.sync(useDocumentStore.getState().lights, ui.viewMode, ui.selectedLightId);
+    };
+    const refreshGizmo = (mode = effectiveGizmoMode()) => {
+      const ui = useUiStore.getState();
+      const id = ui.viewMode === 'model' ? ui.selectedLightId : null;
+      const root = id ? lights.root(id) : undefined;
+      gizmo.sync(mode, gizmoSelection(), id && root ? { id, root } : null);
+    };
+
     const syncScene = () => {
       const doc = useDocumentStore.getState();
       builder.sync({
@@ -172,7 +211,8 @@ export function Viewport() {
         defaultHardwareFinishId: doc.defaultHardwareFinishId,
       });
       overlay.apply(decorated());
-      gizmo.sync(effectiveGizmoMode(), gizmoSelection());
+      syncLights();
+      refreshGizmo();
       refreshVisibleIds();
     };
 
@@ -198,13 +238,17 @@ export function Viewport() {
       (s) => s.selectedPartIds,
       () => {
         overlay.apply(decorated());
-        gizmo.sync(effectiveGizmoMode(), gizmoSelection());
+        refreshGizmo();
       },
+    );
+    const unsubLightSelection = useUiStore.subscribe(
+      (s) => s.selectedLightId,
+      () => { syncLights(); refreshGizmo(); },
     );
     const unsubGizmoMode = useUiStore.subscribe(
       (s) => s.temporaryPan ? 'pan' : s.gizmoMode,
       (mode) => {
-        gizmo.sync(mode, gizmoSelection());
+        refreshGizmo(mode);
         scene.setPanMode(mode === 'pan');
       },
     );
@@ -221,7 +265,8 @@ export function Viewport() {
       (s) => s.viewMode,
       () => {
         overlay.apply(decorated());
-        gizmo.sync(effectiveGizmoMode(), gizmoSelection());
+        syncLights();
+        refreshGizmo();
         syncPresentationVisibility();
         scene.resize();
       },
@@ -261,7 +306,6 @@ export function Viewport() {
       dimensions.updateLabels();
     });
 
-    const refreshGizmo = () => gizmo.sync(effectiveGizmoMode(), gizmoSelection());
     setViewportApi({
       frameCurrentView: (ids) => {
         camera.frameCurrentView(ids);
@@ -316,6 +360,7 @@ export function Viewport() {
       setViewportApi(null);
       unsubDoc();
       unsubSelection();
+      unsubLightSelection();
       unsubGizmoMode();
       unsubTemporaryPan();
       unsubViewMode();
@@ -332,6 +377,8 @@ export function Viewport() {
       overlay.dispose();
       camera.dispose();
       builder.dispose();
+      lights.dispose();
+      addLightRef.current = () => {};
       scene.dispose();
     };
   }, []);
@@ -345,7 +392,7 @@ export function Viewport() {
     >
       {viewMode !== 'render' && (
         <>
-          <GizmoToolbar />
+          <GizmoToolbar onAddLight={viewMode === 'model' ? () => addLightRef.current() : undefined} />
           <FrameButton />
           <MeasureBanner />
           <ViewportHint />

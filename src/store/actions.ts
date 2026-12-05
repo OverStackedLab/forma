@@ -1808,6 +1808,7 @@ export function newDocument(): void {
   clearHistory();
   useUiStore.setState({
     selectedPartIds: [],
+    selectedLightId: null,
     gizmoMode: 'select',
     viewMode: 'model',
     leftTab: 'assembly',

@@ -220,6 +220,15 @@ export type Group = {
   drawer?: DrawerConfig;
 };
 
+/** A point light in world metres, separate from fabricated/purchased parts. */
+export type SceneLight = {
+  id: string;
+  position: [number, number, number];
+  intensity: number;
+  color: string;
+  enabled: boolean;
+};
+
 /** The undoable, persisted portion of application state. */
 export type DocumentSnapshot = {
   /** Piece-wide defaults used by every panel without a per-part override. */
@@ -231,6 +240,7 @@ export type DocumentSnapshot = {
   hiddenIds: string[];
   transforms: Transforms;
   groups: Group[];
+  lights: SceneLight[];
 };
 
 export type FormaDocument = DocumentSnapshot & {
