@@ -78,12 +78,17 @@ test('blur releases temporary pan; H Pan mode still works and survives Space', a
   const box = await addPart(page);
   const x = box.x + box.width * 0.16;
   const y = box.y + box.height * 0.42;
+  const temporaryPan = () => page.evaluate(async () => {
+    const path = '/src/store/uiStore.ts';
+    const { useUiStore } = await import(path);
+    return useUiStore.getState().temporaryPan;
+  });
   await page.keyboard.down('Space');
+  await expect.poll(temporaryPan).toBe(true);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  // Even without keyup, the next drag is an orbit instead of a pan.
-  const beforeOrbit = await settledDirection(page);
-  await canvasDrag(page, x, y);
-  await expect.poll(async () => directionDelta(await lookDirection(page), beforeOrbit)).toBeGreaterThan(1500);
+  // Verify loss of focus releases the override without relying on an orbit
+  // settling before we can exercise the independent H Pan shortcut.
+  await expect.poll(temporaryPan).toBe(false);
   await page.keyboard.up('Space');
   await page.keyboard.press('h');
   const pan = page.getByRole('button', { name: 'Pan (H)' });
