@@ -223,6 +223,7 @@ Selecting a piece or group draws SketchUp-style witnesses to the nearest facing 
 | `G` / `R` / `S` | Move / Rotate / Scale gizmo |
 | Arrow keys | Nudge the move-gizmo selection. Front/Side follow the view; 3D and Top stay on the floor. One display unit per tap, Shift for 100 mm. |
 | `H` | Pan tool |
+| Hold `Space` + left-drag | Temporarily pan; release Space to return to the active tool |
 | `F` | Frame selection (falls back to framing the whole piece) |
 | `Delete` / `Backspace` | Delete selection |
 | `⌘/Ctrl + A` | Select all |
