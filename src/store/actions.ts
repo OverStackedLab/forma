@@ -53,7 +53,7 @@ import {
   selectionTogglingGroup,
   selectionUnits,
 } from '@/domain/parts';
-import { eulerDegreesToQuaternion, invertQuaternion, multiplyQuaternions, quaternionToEulerDegrees } from '@/domain/rotation';
+import { eulerDegreesToQuaternion, invertQuaternion, multiplyQuaternions, quaternionToEulerDegrees, type EulerDegrees } from '@/domain/rotation';
 import {
   halfExtentAlongNormalMm,
   orientedHalfExtentsMm,
@@ -1480,15 +1480,16 @@ export function setSelectionRotationAxis(
   ids: readonly string[],
   axis: 'x' | 'y' | 'z',
   degrees: number,
+  displayedAngles?: EulerDegrees,
 ): void {
   if (!Number.isFinite(degrees) || ids.length < 1) return;
   const members = ids.map((id) => ({ id, transform: transformOf(id) }));
   const reference = members[0]?.transform.quaternion;
   if (!reference) return;
-  const euler = quaternionToEulerDegrees(reference);
-  if (Math.abs(euler[axis] - degrees) < 1e-6) return;
-  euler[axis] = degrees;
-  const delta = multiplyQuaternions(eulerDegreesToQuaternion(euler), invertQuaternion(reference));
+  const angles = displayedAngles ?? quaternionToEulerDegrees(reference);
+  if (Math.abs(angles[axis] - degrees) < 1e-6) return;
+  const target = eulerDegreesToQuaternion({ ...angles, [axis]: degrees });
+  const delta = multiplyQuaternions(target, invertQuaternion(reference));
   const count = members.length;
   const pivot = [0, 1, 2].map(
     (index) => members.reduce((sum, item) => sum + item.transform.position[index]!, 0) / count,
@@ -1598,14 +1599,19 @@ export function setGroupSizeAxis(
 /**
  * Sets one axis of a part's rotation directly, in degrees — the numeric
  * counterpart to dragging the rotate gizmo. The other two axes keep their
- * current values, read back from the stored quaternion.
+ * current values, using the displayed angles when editing in Properties.
  */
-export function setRotationAxis(id: string, axis: 'x' | 'y' | 'z', degrees: number): void {
+export function setRotationAxis(
+  id: string,
+  axis: 'x' | 'y' | 'z',
+  degrees: number,
+  displayedAngles?: EulerDegrees,
+): void {
   if (!Number.isFinite(degrees)) return;
   const current = transformOf(id);
-  const euler = quaternionToEulerDegrees(current.quaternion);
-  euler[axis] = degrees;
-  const quaternion = eulerDegreesToQuaternion(euler);
+  const angles = displayedAngles ?? quaternionToEulerDegrees(current.quaternion);
+  if (Math.abs(angles[axis] - degrees) < 1e-6) return;
+  const quaternion = eulerDegreesToQuaternion({ ...angles, [axis]: degrees });
   commit(() => {
     useDocumentStore.setState((s) => ({
       transforms: { ...s.transforms, [id]: { ...current, quaternion } },
