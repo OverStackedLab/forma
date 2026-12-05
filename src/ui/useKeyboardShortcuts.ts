@@ -118,7 +118,7 @@ export function useKeyboardShortcuts(): void {
       }
 
       if (key === 'f') {
-        viewportApi()?.frameSelection(ui.selectedPartIds);
+        viewportApi()?.frameCurrentView(ui.selectedPartIds);
         return;
       }
 

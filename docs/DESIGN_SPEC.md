@@ -111,7 +111,7 @@ All cards are `draggable="true"` and carry a `text/plain` payload of `{kind}:{id
 Full-bleed WebGL canvas with DOM overlays:
 
 - **Gizmo toolbar** — top-left, `position:absolute`, floating pill group. Buttons 34×34, `border-radius:8px`, `border:1px solid rgba(26,24,21,.12)`, background `rgba(255,255,255,.6)`, icon color `#1A1815`. Active: background and border `#C68A46`. Order: Select · Pan · Move · Rotate · Scale · | · Grid toggle · Snap toggle. Material Symbols glyphs: `arrow_selector_tool`, `pan_tool`, `open_with`, `rotate_right`, `resize`, `grid_on`, `swipe_left_alt`.
-- **View buttons** — top-right pill: 3D · Front · Side · Top · Frame. Front / Side / Top lock a true orthographic elevation (no foreshortening; left-drag pans). 3D restores the perspective ¾ view. Frame flies to the current selection (or the whole scene).
+- **View buttons** — top-right pill: 3D · Front · Side · Top · Frame. Front / Side / Top lock a true orthographic elevation (no foreshortening; left-drag pans). 3D restores the perspective ¾ view. Frame fits the visible selection (or the whole visible scene) without changing the view.
 - **Measure banner** — top-center when measure mode is on: `background:rgba(26,24,21,.85)`, `color:#EEE9E2`, 11.5px, `padding:6px 14px`, `border-radius:20px`. Copy: "Click two points · Shift for a straight axis · Front/Side/Top stay in the view plane".
 - **Measure label** — follows the midpoint of the measured segment, `transform:translate(-50%,-130%)`, `background:#1A1815`, `color:#4FA3FF`, IBM Plex Mono 11px, `border:1px solid rgba(79,163,255,.4)`, `border-radius:5px`, `pointer-events:none`. Content: `{n} {unit}`; a diagonal span also shows ΔX / ΔY / ΔZ.
 - **Selection dimensions** — one selected piece or group draws witness lines and a length label in `#4FA3FF` to the nearest facing neighbour in each direction. With the move gizmo on, flush faces and a moving group lining up with another group use `#C68A46`. A cabinet or fully selected group also shows overall W/H/D. With the scale gizmo on, click an overall label to type a size. Two selected units lock that pair. Click a clearance label to type a gap; the gizmo's parts move to match. Hidden in Render.
@@ -224,7 +224,7 @@ Selecting a piece or group draws SketchUp-style witnesses to the nearest facing 
 | Arrow keys | Nudge the move-gizmo selection. Front/Side follow the view; 3D and Top stay on the floor. One display unit per tap, Shift for 100 mm. |
 | `H` | Pan tool |
 | Hold `Space` + left-drag | Temporarily pan; release Space to return to the active tool |
-| `F` | Frame selection (falls back to framing the whole piece) |
+| `F` | Frame the visible selection or scene without changing the view |
 | `Delete` / `Backspace` | Delete selection |
 | `⌘/Ctrl + A` | Select all |
 | `⌘/Ctrl + D` | Duplicate selected custom panels |
@@ -239,7 +239,7 @@ Both parametric parts and custom panels can be deleted. Parametric deletions are
 Clones are offset by 80 mm in X and Z, inherit material overrides and orientation, and become the new selection. Duplicate copies the current selection: a fully selected cabinet clones as a cabinet; a single interior panel is added like Add Panel (next free centreline in the carcass); a single shelf or carcass piece copies as a loose part.
 
 ### Camera
-Front, Side and Top switch to a locked **orthographic** camera (true elevation or plan, no foreshortening). Left-drag pans; orbit is disabled so the view cannot tilt. **3D** and **Frame** stay in perspective. On reload, Open File, and Restore Version the camera frames every live part. `Frame` / `F` frames the current selection: expand a `Box3` over the selected meshes, take the center and a radius-derived distance (`clamp(radius * 3.2, 0.9, 6)`), and fly along a normalized `(0.8, 0.55, 0.9)` direction. Camera moves are eased by lerping position and target at `0.08` per frame rather than jumping.
+Front, Side and Top switch to a locked **orthographic** camera (true elevation or plan, no foreshortening). Left-drag pans; orbit is disabled so the view cannot tilt. **3D** restores a perspective view. On reload, Open File, and Restore Version the camera frames every live part in perspective. **Frame** / **F** fits the selected visible geometry, or the whole visible scene when nothing visible is selected. It preserves the current viewing angle and projection, excludes hidden parts, and does nothing if the scene has no visible geometry.
 
 ### Version history
 Saving captures dimensions, all style choices, materials, custom panels, deletions, and per-part overrides. Entries list a color dot keyed to the body finish, a label, a relative timestamp, and the dimension string. The current version is badged "Current" in `#6FBF73` on `rgba(111,191,115,.15)`; others get a "Restore" button in `#4FA3FF` on `rgba(79,163,255,.12)`. Restore replaces the whole scene state.
