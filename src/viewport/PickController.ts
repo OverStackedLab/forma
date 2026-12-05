@@ -20,6 +20,7 @@ export type PickCallbacks = {
   isSnapEnabled: () => boolean;
   measureAnchor: () => MeasurePoint | null;
   isPanMode: () => boolean;
+  isTemporaryPan: () => boolean;
   isGizmoDragging: () => boolean;
   onSelect: (partId: string, additive: boolean) => void;
   onClearSelection: () => void;
@@ -90,7 +91,7 @@ export class PickController {
   }
 
   private onPointerDown(e: PointerEvent): void {
-    if (this.callbacks.isGizmoDragging()) return;
+    if (this.callbacks.isGizmoDragging() || this.callbacks.isTemporaryPan()) return;
     this.downAt = { x: e.clientX, y: e.clientY };
 
     // The marquee is only *armed* here. Committing to it on pointerdown would
@@ -139,7 +140,7 @@ export class PickController {
 
     const down = this.downAt;
     this.downAt = null;
-    if (!down) return;
+    if (!down || this.callbacks.isTemporaryPan()) return;
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP) return;
 
     if (this.callbacks.isMeasureActive()) {

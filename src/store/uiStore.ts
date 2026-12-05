@@ -18,6 +18,7 @@ export type MeasurePoint = { x: number; y: number; z: number };
 export type UiStore = {
   selectedPartIds: string[];
   gizmoMode: GizmoMode;
+  temporaryPan: boolean;
   viewMode: ViewMode;
   leftTab: LeftTab;
   rightTab: RightTab;
@@ -45,6 +46,7 @@ export type UiStore = {
   toggleSelection: (id: string) => void;
   clearSelection: () => void;
   setGizmoMode: (mode: GizmoMode) => void;
+  setTemporaryPan: (active: boolean) => void;
   deactivateTools: () => void;
   setViewMode: (mode: ViewMode) => void;
   setLeftTab: (tab: LeftTab) => void;
@@ -76,6 +78,7 @@ export const useUiStore = create<UiStore>()(
   subscribeWithSelector((set, get) => ({
     selectedPartIds: [],
     gizmoMode: 'select',
+    temporaryPan: false,
     viewMode: 'model',
     leftTab: 'assembly',
     rightTab: 'properties',
@@ -110,15 +113,17 @@ export const useUiStore = create<UiStore>()(
     // TransformControls consumes its own handle drags, so measure clicks that
     // miss a handle still land.
     setGizmoMode: (gizmoMode) => set({ gizmoMode }),
+    setTemporaryPan: (temporaryPan) => set({ temporaryPan }),
     /** Escape returns to ordinary picking without discarding the selection. */
     deactivateTools: () =>
       set({
         gizmoMode: 'select',
+        temporaryPan: false,
         measureActive: false,
         measurePoints: [],
         marquee: null,
       }),
-    setViewMode: (viewMode) => set({ viewMode }),
+    setViewMode: (viewMode) => set({ viewMode, temporaryPan: false }),
     setLeftTab: (leftTab) => set({ leftTab }),
     setRightTab: (rightTab) => set({ rightTab }),
     toggleGrid: () => set((s) => ({ gridVisible: !s.gridVisible })),

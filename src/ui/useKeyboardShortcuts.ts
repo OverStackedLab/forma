@@ -37,6 +37,27 @@ const FALLBACK_NUDGE_FRAME: NudgeFrame = {
 
 export function useKeyboardShortcuts(): void {
   useEffect(() => {
+    let keyboardControl: EventTarget | null = null;
+    const clearKeyboardControl = () => { keyboardControl = null; };
+    const releasePan = () => {
+      const ui = useUiStore.getState();
+      if (ui.temporaryPan) ui.setTemporaryPan(false);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') releasePan();
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if (isEditable(e.target)) releasePan();
+      // Capture focus modality when focus lands. Some browsers apply
+      // :focus-visible to a mouse-focused button on the later Space keydown.
+      keyboardControl = e.target instanceof HTMLElement &&
+        e.target.matches(':focus-visible:is(button, [role="button"], [role="tab"], [role="checkbox"], [role="switch"])')
+        ? e.target : null;
+    };
+    const onVisibility = () => {
+      if (document.hidden) releasePan();
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (isEditable(e.target)) return;
 
@@ -46,11 +67,26 @@ export function useKeyboardShortcuts(): void {
 
       const key = e.key.toLowerCase();
 
+      if (e.code === 'Space') {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        // Keep Space available to activate a control reached by keyboard.
+        if (e.target === keyboardControl) return;
+        if (ui.marquee || viewportApi()?.isGizmoDragging()) return;
+        e.preventDefault();
+        if (!e.repeat && !ui.temporaryPan) ui.setTemporaryPan(true);
+        return;
+      }
+
       if (key === 'escape') {
         // A modal owns Escape while it is open. Editable controls are already
         // excluded above so their own cancel/revert behaviour wins too.
         if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
         e.preventDefault();
+        if (ui.temporaryPan) {
+          releasePan();
+          return;
+        }
         viewportApi()?.cancelGizmoDrag();
         ui.deactivateTools();
         return;
@@ -72,7 +108,7 @@ export function useKeyboardShortcuts(): void {
       }
 
       if (isArrowKey(e.key)) {
-        if (ui.gizmoMode !== 'translate' || !ui.selectedPartIds.length) return;
+        if (ui.temporaryPan || ui.gizmoMode !== 'translate' || !ui.selectedPartIds.length) return;
         if (viewportApi()?.isGizmoDragging()) return;
         e.preventDefault();
         const stepMm = e.shiftKey ? NUDGE_GRID_MM : toMm(1, ui.displayUnit);
@@ -99,6 +135,19 @@ export function useKeyboardShortcuts(): void {
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', releasePan);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('pointerdown', clearKeyboardControl, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', releasePan);
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('pointerdown', clearKeyboardControl, true);
+      releasePan();
+    };
   }, []);
 }

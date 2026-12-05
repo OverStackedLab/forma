@@ -82,17 +82,23 @@ export function Viewport() {
       commitTransforms(transforms);
     });
 
+    const effectiveGizmoMode = () => {
+      const { gizmoMode, temporaryPan } = useUiStore.getState();
+      return temporaryPan ? 'pan' : gizmoMode;
+    };
+
     const pick = new PickController(scene, builder, {
       isMeasureActive: () => {
         const state = useUiStore.getState();
-        return state.viewMode === 'model' && state.measureActive;
+        return state.viewMode === 'model' && state.measureActive && !state.temporaryPan;
       },
       isSnapEnabled: () => useUiStore.getState().snapEnabled,
       measureAnchor: () => {
         const points = useUiStore.getState().measurePoints;
         return points.length === 1 ? points[0] ?? null : null;
       },
-      isPanMode: () => useUiStore.getState().gizmoMode === 'pan',
+      isPanMode: () => effectiveGizmoMode() === 'pan',
+      isTemporaryPan: () => useUiStore.getState().temporaryPan,
       isGizmoDragging: () => gizmo.isDragging,
       onSelect: (partId, additive) => {
         const ui = useUiStore.getState();
@@ -156,7 +162,6 @@ export function Viewport() {
 
     const syncScene = () => {
       const doc = useDocumentStore.getState();
-      const ui = useUiStore.getState();
       builder.sync({
         overrides: doc.overrides,
         customParts: doc.customParts,
@@ -167,7 +172,7 @@ export function Viewport() {
         defaultHardwareFinishId: doc.defaultHardwareFinishId,
       });
       overlay.apply(decorated());
-      gizmo.sync(ui.gizmoMode, gizmoSelection());
+      gizmo.sync(effectiveGizmoMode(), gizmoSelection());
       refreshVisibleIds();
     };
 
@@ -193,21 +198,26 @@ export function Viewport() {
       (s) => s.selectedPartIds,
       () => {
         overlay.apply(decorated());
-        gizmo.sync(useUiStore.getState().gizmoMode, gizmoSelection());
+        gizmo.sync(effectiveGizmoMode(), gizmoSelection());
       },
     );
     const unsubGizmoMode = useUiStore.subscribe(
-      (s) => s.gizmoMode,
+      (s) => s.temporaryPan ? 'pan' : s.gizmoMode,
       (mode) => {
         gizmo.sync(mode, gizmoSelection());
         scene.setPanMode(mode === 'pan');
       },
     );
+    const unsubTemporaryPan = useUiStore.subscribe(
+      (s) => s.temporaryPan,
+      (active) => { if (active) measure.setPreview(null); },
+    );
+    scene.setPanMode(effectiveGizmoMode() === 'pan');
     const unsubViewMode = useUiStore.subscribe(
       (s) => s.viewMode,
       () => {
         overlay.apply(decorated());
-        gizmo.sync(useUiStore.getState().gizmoMode, gizmoSelection());
+        gizmo.sync(effectiveGizmoMode(), gizmoSelection());
         syncPresentationVisibility();
         scene.resize();
       },
@@ -247,7 +257,7 @@ export function Viewport() {
       dimensions.updateLabels();
     });
 
-    const refreshGizmo = () => gizmo.sync(useUiStore.getState().gizmoMode, gizmoSelection());
+    const refreshGizmo = () => gizmo.sync(effectiveGizmoMode(), gizmoSelection());
     setViewportApi({
       frameSelection: (ids) => {
         if (ids.length) camera.frameSelection(ids);
@@ -298,6 +308,7 @@ export function Viewport() {
       unsubDoc();
       unsubSelection();
       unsubGizmoMode();
+      unsubTemporaryPan();
       unsubViewMode();
       unsubSnap();
       unsubGrid();
