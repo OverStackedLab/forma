@@ -17,6 +17,7 @@ export type MeasurePoint = { x: number; y: number; z: number };
 
 export type UiStore = {
   selectedPartIds: string[];
+  selectedLightId: string | null;
   gizmoMode: GizmoMode;
   temporaryPan: boolean;
   viewMode: ViewMode;
@@ -45,6 +46,7 @@ export type UiStore = {
   setSelection: (ids: string[]) => void;
   toggleSelection: (id: string) => void;
   clearSelection: () => void;
+  selectLight: (id: string) => void;
   setGizmoMode: (mode: GizmoMode) => void;
   setTemporaryPan: (active: boolean) => void;
   deactivateTools: () => void;
@@ -77,6 +79,7 @@ export const MEASURE_HINT = 'Click two points to measure.';
 export const useUiStore = create<UiStore>()(
   subscribeWithSelector((set, get) => ({
     selectedPartIds: [],
+    selectedLightId: null,
     gizmoMode: 'select',
     temporaryPan: false,
     viewMode: 'model',
@@ -98,15 +101,21 @@ export const useUiStore = create<UiStore>()(
     displayUnit: 'cm',
     gridSizeM: DEFAULT_GRID_SIZE_M,
 
-    setSelection: (ids) => set({ selectedPartIds: ids, rightTab: 'properties' }),
+    setSelection: (ids) => set({ selectedPartIds: ids, selectedLightId: null, rightTab: 'properties' }),
     toggleSelection: (id) =>
       set((s) => ({
         selectedPartIds: s.selectedPartIds.includes(id)
           ? s.selectedPartIds.filter((x) => x !== id)
           : [...s.selectedPartIds, id],
+        selectedLightId: null,
         rightTab: 'properties',
       })),
-    clearSelection: () => set({ selectedPartIds: [] }),
+    clearSelection: () => set({ selectedPartIds: [], selectedLightId: null }),
+    selectLight: (selectedLightId) => set({
+      selectedPartIds: [],
+      selectedLightId,
+      rightTab: 'properties',
+    }),
     // Measure and the gizmos are independent tools. Forcing one off when the
     // other is picked meant a resize could never be measured while it was
     // happening, which is exactly when the number is wanted (BUG-040).
