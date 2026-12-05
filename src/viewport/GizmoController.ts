@@ -5,6 +5,7 @@ import type { GizmoMode } from '@/store/uiStore';
 import { applyFaceSnapPlan, computeFaceSnap, type FaceSnapAxis } from './faceSnap';
 import type { ModelBuilder } from './ModelBuilder';
 import type { SceneManager } from './SceneManager';
+import { GizmoAxisLabels } from './GizmoAxisLabels';
 import { SnapGuide } from './snapGuide';
 
 /** Grid increments, used for rotation/scale and for Shift-held translation. */
@@ -57,6 +58,8 @@ export class GizmoController {
   private readonly controls: TransformControls;
   private readonly pivot = new THREE.Object3D();
   private readonly guide: SnapGuide;
+  private readonly axisLabels: GizmoAxisLabels;
+  private readonly unsubscribeLabels: () => void;
   private readonly onShift = (event: KeyboardEvent) => this.setShiftHeld(event.shiftKey);
   private readonly onBlur = () => this.setShiftHeld(false);
   private pivotAttached = false;
@@ -78,6 +81,11 @@ export class GizmoController {
     this.guide = new SnapGuide(scene);
     scene.scene.add(this.controls.getHelper());
     scene.scene.add(this.pivot);
+    this.axisLabels = new GizmoAxisLabels(this.controls);
+    const size = new THREE.Vector2();
+    this.unsubscribeLabels = scene.onAfterRender(() => {
+      this.axisLabels.update(scene.camera, scene.renderer.getSize(size));
+    });
 
     this.controls.addEventListener('dragging-changed', (e) => {
       const value = (e as unknown as { value: boolean }).value;
@@ -273,6 +281,8 @@ export class GizmoController {
     window.removeEventListener('keyup', this.onShift);
     window.removeEventListener('blur', this.onBlur);
     this.guide.dispose();
+    this.unsubscribeLabels();
+    this.axisLabels.dispose();
     this.controls.detach();
     this.controls.getHelper().removeFromParent();
     this.pivot.removeFromParent();
