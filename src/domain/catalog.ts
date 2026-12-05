@@ -105,7 +105,7 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     grainAxis: null,
     edgeBanding: [],
     defaultQuaternion: [0, 0, 0, 1],
-    finishId: 'off-white',
+    finishId: 'white',
   },
   {
     // IKEA Spain 904.850.31: each 60×100 cm wall-cabinet pair uses two of these fronts.
@@ -122,7 +122,7 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     grainAxis: null,
     edgeBanding: [],
     defaultQuaternion: [0, 0, 0, 1],
-    finishId: 'off-white',
+    finishId: 'white',
   },
   countertopPreset(
     'countertop-karlby-walnut-1860',
