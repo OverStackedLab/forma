@@ -44,7 +44,7 @@ import { framedFrontSize, isFramedFrontShape } from '@/domain/glassDoor';
 import { overallSizeEdit } from '@/viewport/clearance';
 import {
   cabinetContainingSelection,
-  gizmoPartIds,
+  clearanceMoverPartIds,
   groupMatching,
   livePartIds,
   partsInGroupOrder,
@@ -1047,9 +1047,19 @@ export function commitTransforms(next: Record<string, Transform>): void {
   announceDemotions(groupsBefore);
 }
 
-/** Translates the gizmo's current parts by a millimetre world delta. */
-export function nudgeSelected(deltaMm: { x: number; y: number; z: number }): void {
-  const ids = gizmoPartIds(doc().groups, ui().selectedPartIds);
+type NudgeDeltaMm = { x: number; y: number; z: number };
+
+/** Arrow-key nudges move the entire selection, just like the Move gizmo. */
+export function nudgeSelected(deltaMm: NudgeDeltaMm): void {
+  nudgeParts(ui().selectedPartIds, deltaMm);
+}
+
+/** A typed clearance changes only its mover; it is not a generic transform. */
+export function nudgeClearanceMover(deltaMm: NudgeDeltaMm): void {
+  nudgeParts(clearanceMoverPartIds(doc().groups, ui().selectedPartIds), deltaMm);
+}
+
+function nudgeParts(ids: readonly string[], deltaMm: NudgeDeltaMm): void {
   if (!ids.length) return;
   const dx = deltaMm.x / 1000;
   const dy = deltaMm.y / 1000;

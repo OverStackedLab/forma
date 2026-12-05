@@ -21,6 +21,10 @@ export type GizmoCommit = (
   context: GizmoCommitContext,
 ) => void;
 
+function sameIdList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
 function sameArray(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
@@ -67,6 +71,7 @@ export class GizmoController {
   private snapEnabled = false;
   private shiftHeld = false;
   private dragStart: Record<string, Transform> | null = null;
+  private surfaceStart: { transforms: Record<string, Transform>; pivot: THREE.Vector3 } | null = null;
 
   constructor(
     private readonly scene: SceneManager,
@@ -99,11 +104,60 @@ export class GizmoController {
   }
 
   get isDragging(): boolean {
-    return this.dragging;
+    return this.dragging || this.surfaceStart !== null;
+  }
+
+  /** Give visible axis/plane handles priority over dragging the mesh beneath. */
+  handleAt(x: number, y: number): boolean {
+    // TransformControls expects normalized x/y; PointerEvent.x/y mirror clientX/Y.
+    this.controls.pointerHover(new PointerEvent('pointermove', { clientX: x, clientY: y }));
+    return this.controls.axis !== null;
+  }
+
+  beginSurfaceDrag(): boolean {
+    if (this.mode !== 'translate' || this.isDragging || !this.ids.length) return false;
+    this.surfaceStart = { transforms: this.readTransforms(), pivot: this.pivot.position.clone() };
+    return true;
+  }
+
+  previewSurfaceDrag(delta: THREE.Vector3, axes: readonly FaceSnapAxis[]): void {
+    const start = this.surfaceStart;
+    if (!start) return;
+    for (const [id, transform] of Object.entries(start.transforms)) {
+      this.builder.getRoot(id)?.position.fromArray(transform.position).add(delta);
+    }
+    if (this.pivotAttached) this.pivot.position.copy(start.pivot).add(delta);
+    if (this.snapEnabled && !this.shiftHeld) {
+      const plan = computeFaceSnap(this.builder, Object.keys(start.transforms), axes);
+      if (plan) {
+        const snapped = applyFaceSnapPlan(this.builder, Object.keys(start.transforms), plan);
+        if (this.pivotAttached && Object.keys(snapped).length) {
+          this.pivot.position.add(new THREE.Vector3(plan.delta.x, plan.delta.y, plan.delta.z));
+        }
+        this.guide.setGuides(plan.guides);
+        return;
+      }
+    }
+    this.guide.clear();
+  }
+
+  endSurfaceDrag(commit: boolean): void {
+    const start = this.surfaceStart;
+    if (!start) return;
+    if (!commit) {
+      for (const [id, transform] of Object.entries(start.transforms)) {
+        this.builder.getRoot(id)?.position.fromArray(transform.position);
+      }
+      if (this.pivotAttached) this.pivot.position.copy(start.pivot);
+    }
+    this.surfaceStart = null;
+    this.dragStart = start.transforms;
+    this.commit();
   }
 
   /** Restore the gesture start before Escape detaches the active gizmo. */
   cancelDrag(): void {
+    if (this.surfaceStart) this.endSurfaceDrag(false);
     if (!this.dragging) return;
     // reset() emits objectChange. Suppress face snapping for that event or a
     // translated object could immediately snap away from its restored start.
@@ -120,6 +174,10 @@ export class GizmoController {
   }
 
   sync(mode: GizmoMode, selectedIds: readonly string[]): void {
+    if (this.surfaceStart) {
+      if (mode === this.mode && sameIdList(this.ids, selectedIds)) return;
+      this.endSurfaceDrag(false);
+    }
     this.controls.camera = this.scene.camera;
     const ids = selectedIds.filter((id) => this.builder.getRoot(id));
     this.ids = ids;

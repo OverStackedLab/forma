@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
-import { gizmoPartIds } from '@/domain/parts';
 import {
   addCabinetPreset,
   addCustomPanel,
   addDrawerPreset,
   commitTransforms,
-  nudgeSelected,
+  nudgeClearanceMover,
   resizeCabinetFromGizmo,
   setSelectedOverallDim,
 } from '@/store/actions';
@@ -66,7 +65,7 @@ export function Viewport() {
     const measure = new MeasureController(scene);
     measure.setLabelElement(measureLabelRef.current);
     const dimensions = new SelectionDimensions(scene, (edit) => {
-      if (edit.kind === 'nudge') nudgeSelected(edit.deltaMm);
+      if (edit.kind === 'nudge') nudgeClearanceMover(edit.deltaMm);
       else setSelectedOverallDim(edit.axis, edit.millimetres);
     });
     dimensions.setLabelRoot(gapLabelsRef.current);
@@ -92,6 +91,14 @@ export function Viewport() {
       },
       isPanMode: () => useUiStore.getState().gizmoMode === 'pan',
       isGizmoDragging: () => gizmo.isDragging,
+      canDragSelectedSurface: (partId) => {
+        const ui = useUiStore.getState();
+        return ui.viewMode === 'model' && ui.gizmoMode === 'translate' && ui.selectedPartIds.includes(partId);
+      },
+      isGizmoHandleAt: (x, y) => gizmo.handleAt(x, y),
+      onSurfaceStart: () => gizmo.beginSurfaceDrag(),
+      onSurfaceMove: (delta, axes) => gizmo.previewSurfaceDrag(delta, axes),
+      onSurfaceEnd: (commit) => gizmo.endSurfaceDrag(commit),
       onSelect: (partId, additive) => {
         const ui = useUiStore.getState();
         if (additive) ui.toggleSelection(partId);
@@ -132,7 +139,7 @@ export function Viewport() {
     const gizmoSelection = () => {
       const ui = useUiStore.getState();
       if (ui.viewMode === 'render') return [];
-      return gizmoPartIds(useDocumentStore.getState().groups, ui.selectedPartIds);
+      return ui.selectedPartIds;
     };
 
     // The witness pass needs the visible-id list and the world bounds of every

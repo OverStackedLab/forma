@@ -6,6 +6,7 @@ import {
   viewLockAxisFromLook,
 } from '@/domain/measure';
 import type { Marquee, MeasurePoint } from '@/store/uiStore';
+import type { FaceSnapAxis } from './faceSnap';
 import { visibleMeasureFeatures } from './measureSnap';
 import type { ModelBuilder } from './ModelBuilder';
 import type { SceneManager } from './SceneManager';
@@ -21,6 +22,11 @@ export type PickCallbacks = {
   measureAnchor: () => MeasurePoint | null;
   isPanMode: () => boolean;
   isGizmoDragging: () => boolean;
+  canDragSelectedSurface: (partId: string) => boolean;
+  isGizmoHandleAt: (x: number, y: number) => boolean;
+  onSurfaceStart: () => boolean;
+  onSurfaceMove: (delta: THREE.Vector3, axes: readonly FaceSnapAxis[]) => void;
+  onSurfaceEnd: (commit: boolean) => void;
   onSelect: (partId: string, additive: boolean) => void;
   onClearSelection: () => void;
   onMarqueeChange: (marquee: Marquee | null) => void;
@@ -39,6 +45,56 @@ export class PickController {
   private readonly pointer = new THREE.Vector2();
   private readonly element: HTMLElement;
   private readonly dropElement: HTMLElement;
+
+  private surface: {
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    start: THREE.Vector3;
+    plane: THREE.Plane;
+    axes: readonly FaceSnapAxis[];
+    controlsEnabled: boolean;
+    started: boolean;
+  } | null = null;
+
+  private readonly onSurfaceDown = (e: PointerEvent) => {
+    if (
+      this.surface || e.button !== 0 || !e.isPrimary || e.altKey ||
+      e.shiftKey || e.metaKey || e.ctrlKey || this.callbacks.isGizmoDragging() ||
+      this.callbacks.isMeasureActive()
+    ) return;
+    const hit = this.raycast(e);
+    if (!hit?.partId || !this.callbacks.canDragSelectedSurface(hit.partId)) return;
+    if (this.callbacks.isGizmoHandleAt(this.pointer.x, this.pointer.y)) return;
+
+    // In perspective, drag parallel to the floor. In elevations/plan, use
+    // the view plane, like arrow-key nudging and familiar CAD editors.
+    const normal = this.scene.isOrthographic
+      ? this.scene.camera.getWorldDirection(new THREE.Vector3())
+      : new THREE.Vector3(0, 1, 0);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point);
+    const start = this.raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+    if (!start) return;
+    const axes = (['x', 'y', 'z'] as const).filter((axis) => Math.abs(normal[axis]) < 0.5);
+    this.surface = {
+      pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, start, plane, axes,
+      controlsEnabled: this.scene.controls.enabled, started: false,
+    };
+    // Capture phase beats OrbitControls' pointerdown without suppressing
+    // the existing drag cursor or TransformControls' native handle events.
+    this.scene.controls.enabled = false;
+    this.element.setPointerCapture(e.pointerId);
+  };
+
+  private finishSurface(pointerId: number, commit: boolean): boolean {
+    const drag = this.surface;
+    if (!drag || drag.pointerId !== pointerId) return false;
+    this.surface = null;
+    this.scene.controls.enabled = drag.controlsEnabled;
+    if (drag.started) this.callbacks.onSurfaceEnd(commit);
+    if (this.element.hasPointerCapture(pointerId)) this.element.releasePointerCapture(pointerId);
+    return true;
+  }
 
   private downAt: { x: number; y: number } | null = null;
   private marqueePending: { x: number; y: number } | null = null;
@@ -69,6 +125,9 @@ export class PickController {
     this.element = scene.renderer.domElement;
     this.dropElement = this.element.parentElement ?? this.element;
 
+    this.element.addEventListener('pointerdown', this.onSurfaceDown, true);
+    this.on(this.element, 'pointercancel', (e) => this.finishSurface((e as PointerEvent).pointerId, false));
+    this.on(this.element, 'lostpointercapture', (e) => this.finishSurface((e as PointerEvent).pointerId, false));
     this.on(this.element, 'pointerdown', (e) => this.onPointerDown(e as PointerEvent));
     this.on(this.element, 'pointermove', (e) => this.onPointerMove(e as PointerEvent));
     this.on(this.element, 'pointerup', (e) => this.onPointerUp(e as PointerEvent));
@@ -90,7 +149,7 @@ export class PickController {
   }
 
   private onPointerDown(e: PointerEvent): void {
-    if (this.callbacks.isGizmoDragging()) return;
+    if (this.surface || this.callbacks.isGizmoDragging()) return;
     this.downAt = { x: e.clientX, y: e.clientY };
 
     // The marquee is only *armed* here. Committing to it on pointerdown would
@@ -104,6 +163,26 @@ export class PickController {
   }
 
   private onPointerMove(e: PointerEvent): void {
+    const drag = this.surface;
+    if (drag?.pointerId === e.pointerId) {
+      if (!drag.started) {
+        if (Math.hypot(e.clientX - drag.clientX, e.clientY - drag.clientY) < CLICK_SLOP) return;
+        if (!this.callbacks.onSurfaceStart()) {
+          this.finishSurface(e.pointerId, false);
+          return;
+        }
+        drag.started = true;
+      }
+      this.pointRay(e);
+      const point = this.raycaster.ray.intersectPlane(drag.plane, new THREE.Vector3());
+      if (!point) return;
+      const delta = point.sub(drag.start);
+      if (e.shiftKey) {
+        for (const axis of drag.axes) delta[axis] = Math.round(delta[axis] * 10) / 10;
+      }
+      this.callbacks.onSurfaceMove(delta, drag.axes);
+      return;
+    }
     this.lastClient = { clientX: e.clientX, clientY: e.clientY };
     if (this.callbacks.isMeasureActive()) {
       this.callbacks.onMeasureHover(this.resolveMeasurePoint(e));
@@ -129,6 +208,7 @@ export class PickController {
   }
 
   private onPointerUp(e: PointerEvent): void {
+    if (this.finishSurface(e.pointerId, true)) return;
     if (this.marqueeStart) {
       this.downAt = null;
       this.marqueePending = null;
@@ -190,13 +270,17 @@ export class PickController {
     return { x: constrained.x / 1000, y: constrained.y / 1000, z: constrained.z / 1000 };
   }
 
-  private raycast(
-    e: { clientX: number; clientY: number },
-  ): { partId?: string; point: THREE.Vector3; normal: THREE.Vector3 } | null {
+  private pointRay(e: { clientX: number; clientY: number }): void {
     const rect = this.element.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.scene.camera);
+  }
+
+  private raycast(
+    e: { clientX: number; clientY: number },
+  ): { partId?: string; point: THREE.Vector3; normal: THREE.Vector3 } | null {
+    this.pointRay(e);
     // three.js raycasting ignores Object3D.visible, so a hidden part would
     // otherwise still receive clicks and block drops onto whatever is behind it.
     const visible = new Set(this.builder.visibleIds());
@@ -277,6 +361,8 @@ export class PickController {
   }
 
   dispose(): void {
+    if (this.surface) this.finishSurface(this.surface.pointerId, false);
+    this.element.removeEventListener('pointerdown', this.onSurfaceDown, true);
     window.removeEventListener('keydown', this.onShift);
     window.removeEventListener('keyup', this.onShift);
     for (const [target, type, handler] of this.handlers) target.removeEventListener(type, handler);

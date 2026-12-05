@@ -49,6 +49,45 @@ Leave blank until fixed. Record the change and how it was verified.
 Full write-ups kept after the summary row is added, so later agents can see
 what failed and how it was verified.
 
+### BUG-042 — Dragging a multi-selection moves only one object
+
+- **Status:** Resolved
+- **Severity:** Medium
+- **Found:** 2026-12-04
+- **Area:** Viewport / Selection
+- **App version or commit:** Reported during kitchen design; local checkout at `1fe267d` with uncommitted changes. Exact browser build unverified.
+- **Frequency:** Reported by user; not independently verified.
+
+#### Steps to reproduce
+
+1. In Model view, select two or more separate objects and confirm they are highlighted.
+2. In Move mode, drag the Move gizmo or the surface of a selected object.
+
+#### Expected behavior
+
+Every selected object moves by the same displacement, preserving the spacing
+between selected objects. Unselected objects stay in place.
+
+#### Actual behavior
+
+Only one object moves; the other selected objects stay behind.
+
+#### Notes and evidence
+
+Reported during kitchen modeling; the exact target of the original drag
+wasn't confirmed. Reproduced the same symptom with the Move gizmo and two
+selected parts: the alignment-pair rule made the gizmo target only the
+second part.
+
+#### Resolution
+
+The Move gizmo and arrow nudges now target the full selection. Typing a
+clearance still moves only the second unit in a selected pair. A Chrome
+regression test verifies both parts move together and undo in one step.
+Direct surface dragging in Move mode now translates all selected parts,
+preserves their spacing and pivot, and commits once on release. The Chrome
+regression also checks that Escape cancels without adding an undo entry.
+
 ### BUG-011 — CSV formula injection through part labels
 
 - **Status:** Resolved
@@ -1129,6 +1168,7 @@ Verified 2026-08-27.
 | BUG-039 | Witness labels overlap and become unreadable | See Resolved records. Labels are de-overlapped in screen space after projection; retired labels release their identity. | 2026-08-28 |
 | BUG-040 | Measure cannot be used while a gizmo is on | See Resolved records. Measure and the gizmos are independent tools, so a resize can be measured as it happens. | 2026-08-28 |
 | BUG-041 | Keyboard hints show ⌘ on Windows and Linux | See Resolved records. One `shortcuts` module detects the platform modifier; hints no longer claim ⌘ off macOS. | 2026-08-28 |
+| BUG-042 | Dragging a multi-selection moves only one object | In Move mode, the gizmo and an object-surface drag both move the full selection. Browser-tested with Undo and Escape. | 2026-12-04 |
 | BUG-011 | CSV formula injection through part labels | See Resolved records. `escapeField` apostrophe-prefixes formula-triggering text fields; numbers are exempt. | 2026-08-28 |
 | BUG-012 | Custom panel W limits cannot represent factory thicknesses | See Resolved records. All three axes span 3–3000 mm on a 1 mm step, so factory thicknesses are reachable. | 2026-08-28 |
 | BUG-013 | CSV em dash garbles in Excel without a UTF-8 BOM | See Resolved records. The exported blob carries a UTF-8 BOM; `toCSV` stays pure. | 2026-08-28 |

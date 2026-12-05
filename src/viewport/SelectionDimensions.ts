@@ -193,6 +193,8 @@ export class SelectionDimensions {
           dimension.kind,
           dimension.axis,
           dimension.gapMm.toFixed(2),
+          // The same line can switch which side moves as selection changes.
+          dimension.movableIsHigh,
           dimension.line[0].x,
           dimension.line[0].y,
           dimension.line[0].z,

@@ -79,10 +79,10 @@ in each direction (`nearestFacingGaps`). A cabinet from `cabinetContainingSelect
 or a fully selected group, also draws overall W/H/D (`overallDimensions`)
 further out than the gaps. A fully selected group treats other groups as one
 box; a single selected piece reads individual parts so it can clear to an inner
-face, not the outer AABB of an unselected cabinet. Two units lock that pair;
-`gizmoPartIds` hands the gizmo only the second so the first stays put.
-`SelectionDimensions` reads live halo-excluding AABBs. Click a clearance label
-to type a gap; `nudgeSelected` moves the gizmo parts along that axis. Flush
+face, not the outer AABB of an unselected cabinet. Two units show their
+mutual clearance. The gizmo and arrow-key nudges move the entire selection.
+`SelectionDimensions` reads live halo-excluding AABBs. Only typing a clearance
+uses `clearanceMoverPartIds` to hold the first unit in place and move the second. Flush
 faces draw in the accent colour (`kind: 'align'`) only while the move gizmo
 is on, including when a moving group's min or max lines up with another
 group. Alignment lines span the shared face or the gap between boxes so they

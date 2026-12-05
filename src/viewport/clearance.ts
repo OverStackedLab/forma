@@ -3,7 +3,6 @@ import { framedFrontResize, isFramedFrontShape } from '@/domain/glassDoor';
 import {
   cabinetContainingSelection,
   dimensionNeighborIds,
-  gizmoPartIds,
   groupMatching,
   selectionUnits,
 } from '@/domain/parts';
@@ -66,7 +65,7 @@ export function clearanceWitnesses(input: {
       ],
       gizmoMode,
     );
-    const overall = gizmoMode === 'scale' ? overallForIds(bounds, gizmoPartIds(groups, selectedIds)) : [];
+    const overall = gizmoMode === 'scale' ? overallForIds(bounds, selectedIds) : [];
     return [...overall, ...pair];
   }
   if (units.length !== 1) return null;
@@ -90,7 +89,7 @@ export function clearanceWitnesses(input: {
       if (box) groupOthers.push(box);
     }
   }
-  const overallIds = gizmoMode === 'scale' ? gizmoPartIds(groups, selectedIds) : [];
+  const overallIds = gizmoMode === 'scale' ? selectedIds : [];
   return [
     ...overallForIds(bounds, overallIds),
     ...alignmentsForMode(
@@ -144,7 +143,7 @@ export function overallSizeEdit(input: {
   quaternionOf: (id: string) => Transform['quaternion'];
 }): OverallSizeEdit | null {
   if (!Number.isFinite(input.millimetres) || input.millimetres <= 0) return null;
-  const ids = gizmoPartIds(input.groups, input.selectedIds);
+  const ids = input.selectedIds;
   if (!ids.length) return null;
   const selected = new Set(ids);
   const cabinet = cabinetContainingSelection(input.groups, ids);

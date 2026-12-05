@@ -1,13 +1,6 @@
-import { useUiStore, type GizmoMode } from '@/store/uiStore';
+import { useUiStore } from '@/store/uiStore';
 import { Icon } from '@/ui/primitives/Icon';
-
-const MODES: { mode: GizmoMode; icon: string; label: string; key: string }[] = [
-  { mode: 'select', icon: 'select', label: 'Select', key: 'Q' },
-  { mode: 'pan', icon: 'pan', label: 'Pan', key: 'H' },
-  { mode: 'translate', icon: 'move', label: 'Move', key: 'G' },
-  { mode: 'rotate', icon: 'rotate', label: 'Rotate', key: 'R' },
-  { mode: 'scale', icon: 'scale', label: 'Scale', key: 'S' },
-];
+import { TRANSFORM_TOOLS } from '@/ui/transformTools';
 
 function buttonClass(active: boolean): string {
   return [
@@ -26,13 +19,14 @@ export function GizmoToolbar() {
 
   return (
     <div className="absolute top-3 left-3 z-5 flex items-center gap-1.5">
-      {MODES.map(({ mode, icon, label, key }) => (
+      {TRANSFORM_TOOLS.map(({ mode, icon, label, key }) => (
         <button
           key={mode}
           type="button"
           aria-pressed={gizmoMode === mode}
           aria-label={`${label} (${key})`}
-          title={mode === 'translate' ? 'Move — G · arrow keys nudge' : `${label} — ${key}`}
+          aria-keyshortcuts={key}
+          title={mode === 'translate' ? `${label} — ${key} · arrow keys nudge` : `${label} — ${key}`}
           className={buttonClass(gizmoMode === mode)}
           onClick={() => setGizmoMode(mode)}
         >

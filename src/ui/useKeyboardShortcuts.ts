@@ -3,7 +3,8 @@ import { arrowNudgeDeltaMm, isArrowKey, NUDGE_GRID_MM, type NudgeFrame } from '@
 import { toMm } from '@/domain/units';
 import { deleteParts, duplicateSelected, nudgeSelected, selectAll } from '@/store/actions';
 import { redo, undo } from '@/store/history';
-import { useUiStore, type GizmoMode } from '@/store/uiStore';
+import { useUiStore } from '@/store/uiStore';
+import { transformModeForKey } from './transformTools';
 import { viewportApi } from '@/viewport/viewportApi';
 
 /** True when keystrokes belong to a field rather than the app. */
@@ -18,15 +19,6 @@ function isEditable(target: EventTarget | null): boolean {
     el.isContentEditable === true
   );
 }
-
-const MODE_KEYS: Record<string, GizmoMode> = {
-  q: 'select',
-  h: 'pan',
-  g: 'translate',
-  m: 'translate',
-  r: 'rotate',
-  s: 'scale',
-};
 
 const FALLBACK_NUDGE_FRAME: NudgeFrame = {
   right: { x: 1, y: 0, z: 0 },
@@ -56,6 +48,8 @@ export function useKeyboardShortcuts(): void {
         return;
       }
 
+      if (viewportApi()?.isGizmoDragging()) return;
+
       if (e.metaKey || e.ctrlKey) {
         if (key === 'z') {
           e.preventDefault();
@@ -73,7 +67,6 @@ export function useKeyboardShortcuts(): void {
 
       if (isArrowKey(e.key)) {
         if (ui.gizmoMode !== 'translate' || !ui.selectedPartIds.length) return;
-        if (viewportApi()?.isGizmoDragging()) return;
         e.preventDefault();
         const stepMm = e.shiftKey ? NUDGE_GRID_MM : toMm(1, ui.displayUnit);
         const frame = viewportApi()?.viewNudgeFrame() ?? FALLBACK_NUDGE_FRAME;
@@ -94,8 +87,14 @@ export function useKeyboardShortcuts(): void {
         return;
       }
 
-      const mode = MODE_KEYS[key];
-      if (mode) ui.setGizmoMode(mode);
+      // Game-like key repeat or a shortcut pressed mid-drag must not
+      // reattach the transform controls while a gesture is in flight.
+      if (e.repeat || e.altKey || e.shiftKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const mode = transformModeForKey(key);
+      if (!mode) return;
+      e.preventDefault();
+      ui.setGizmoMode(mode);
     };
 
     window.addEventListener('keydown', onKeyDown);

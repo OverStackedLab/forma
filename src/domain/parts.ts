@@ -194,11 +194,11 @@ export function dimensionNeighborIds(
 }
 
 /**
- * Parts the transform gizmo should drive. Two units use the Align convention:
- * the first stays fixed and only the second moves, so clearance witnesses stay
- * live while you place the mover.
+ * Target of an explicit clearance edit. For a selected pair, the first unit
+ * is the reference and only the second moves to set the requested gap.
+ * The viewport gizmo does not use this exception.
  */
-export function gizmoPartIds(
+export function clearanceMoverPartIds(
   groups: readonly Group[],
   selectedIds: readonly string[],
 ): string[] {
