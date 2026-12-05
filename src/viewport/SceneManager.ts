@@ -31,6 +31,7 @@ export class SceneManager {
   private scale: ViewportScale | null = null;
   private readonly resizeObserver: ResizeObserver;
   private readonly beforeRender = new Set<() => void>();
+  private readonly afterRender = new Set<() => void>();
   private rafId: number | null = null;
   private disposed = false;
 
@@ -104,6 +105,11 @@ export class SceneManager {
   onBeforeRender(fn: () => void): () => void {
     this.beforeRender.add(fn);
     return () => this.beforeRender.delete(fn);
+  }
+
+  onAfterRender(fn: () => void): () => void {
+    this.afterRender.add(fn);
+    return () => this.afterRender.delete(fn);
   }
 
   setGridVisible(visible: boolean): void {
@@ -263,6 +269,7 @@ export class SceneManager {
       this.controls.update();
       for (const fn of this.beforeRender) fn();
       this.renderer.render(this.scene, this.camera);
+      for (const fn of this.afterRender) fn();
     };
     loop();
   }
@@ -276,6 +283,7 @@ export class SceneManager {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.resizeObserver.disconnect();
     this.beforeRender.clear();
+    this.afterRender.clear();
     this.controls.dispose();
     this.ground.geometry.dispose();
     (this.ground.material as THREE.Material).dispose();
