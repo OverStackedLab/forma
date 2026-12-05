@@ -81,6 +81,7 @@ import {
   IDENTITY_TRANSFORM,
   snapshotDocument,
   useDocumentStore,
+  type DraftCloudLink,
 } from './documentStore';
 import { clearHistory, commit, syncHistoryDocumentMeta, syncHistoryNotes } from './history';
 import { loadFormaText, SCHEMA_VERSION } from './persistence';
@@ -1802,7 +1803,7 @@ export function setNotes(notes: string): void {
 
 /** Starts a clean local document while keeping workspace display preferences. */
 export function newDocument(): void {
-  useDocumentStore.getState().hydrate(createDefaultDocument(), true);
+  useDocumentStore.getState().hydrate(createDefaultDocument(), {});
   // A new file is a fresh history boundary: Undo must never reach back into a
   // different design after the user confirmed that they wanted to replace it.
   clearHistory();
@@ -1907,9 +1908,10 @@ export async function openFile(file: File): Promise<void> {
       notes: next.notes,
       versions: next.versions,
       currentVersionId: next.currentVersionId,
+      cloudLink: undefined,
+      documentEpoch: doc().documentEpoch + 1,
     });
   });
-  useDocumentStore.setState((state) => ({ documentEpoch: state.documentEpoch + 1 }));
   ui().clearSelection();
   useUiStore.setState({ historyOpen: false });
   viewportApi()?.frameAll();
@@ -1917,10 +1919,10 @@ export async function openFile(file: File): Promise<void> {
 }
 
 /** Replaces the local draft only after the user explicitly opens a cloud design. */
-export function openCloudSnapshot(snapshot: unknown): boolean {
+export function openCloudSnapshot(snapshot: unknown, cloudLink: DraftCloudLink): boolean {
   const result = loadFormaText(JSON.stringify(snapshot) ?? '');
   if (!result.ok) return false;
-  useDocumentStore.getState().hydrate(result.doc, true);
+  useDocumentStore.getState().hydrate(result.doc, { cloudLink });
   clearHistory();
   ui().clearSelection();
   useUiStore.setState({ historyOpen: false, notesOpen: false });

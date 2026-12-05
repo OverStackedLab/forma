@@ -3,8 +3,7 @@
 Forma still runs without an account or a backend. Local autosave, **Open File**,
 and **Save to File** are unchanged. The optional toolbar **Cloud** dialog only
 appears when the Supabase URL and a publishable API key are configured. Nothing
-is uploaded until the user explicitly clicks **Save to Cloud** or **Save a
-cloud copy**.
+is uploaded until the user explicitly saves or updates a cloud copy.
 
 ## Project setup
 
@@ -25,13 +24,13 @@ See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-key
 
 ## Save behavior
 
-- A first cloud save creates a private copy. Subsequent saves in the same editor
-  session update the connected cloud design. **Save a cloud copy** creates a
-  separate design.
-- Open a cloud design to connect its current revision to the editor. Opening a
-  local file or starting a new one breaks that connection. After a reload the
-  local autosave is available, but cloud updates require reopening the design
-  from the cloud; export the local draft first if it contains unsaved changes.
+- **Save a new cloud copy** creates a private design. **Update cloud design**
+  writes to the linked design shown in the dialog. To keep both, choose
+  **Save a cloud copy**.
+- The same account can refresh the browser and keep working on its linked draft.
+  The link is stored alongside that browser's autosave, never in exported files
+  or cloud snapshots. Importing a local file, starting a new design, or signing
+  out breaks the link; opening from the cloud reconnects it to the saved revision.
 - Cloud records store the versioned design envelope as JSONB, with separate owner,
   title and revision fields. RLS scopes reads/inserts to the signed-in owner;
   only the revision-checked database function can update a design. A conflict

@@ -23,7 +23,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill('not a real password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save to Cloud', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save a new cloud copy', exact: true })).toBeVisible();
 }
 
 async function reopenCloud(page: Page, title: string) {
@@ -32,10 +32,11 @@ async function reopenCloud(page: Page, title: string) {
   await expect(page.getByRole('status').filter({ hasText: 'from the cloud' })).toBeVisible();
 }
 
-test('cloud save is explicit, reopens in another session, and protects against stale and failed writes', async ({ browser }) => {
+test('cloud saves survive refresh, reopen in another session, and reject stale and failed writes', async ({ browser }) => {
   const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
   let row: { id: string; title: string; revision: number; updated_at: string; snapshot: unknown } | undefined;
   let writes = 0;
+  let inserts = 0;
   let offline = false;
   try {
     for (const context of contexts) await context.route('https://forma-mock.supabase.test/**', async (route) => {
@@ -57,6 +58,7 @@ test('cloud save is explicit, reopens in another session, and protects against s
       if (offline) return route.abort('failed');
       if (path === '/rest/v1/cloud_designs' && method === 'POST') {
         writes += 1;
+        inserts += 1;
         const { title, snapshot } = request.postDataJSON();
         row = { id: '28464546-257f-4418-9741-a8eddc3fe09b', title, snapshot, revision: 1, updated_at: '2026-12-05T00:00:00Z' };
         return respond(row, 201);
@@ -77,7 +79,7 @@ test('cloud save is explicit, reopens in another session, and protects against s
     await first.getByRole('button', { name: /KARLBY walnut veneer/ }).click();
     await signIn(first);
     expect(writes).toBe(0);
-    await first.getByRole('button', { name: 'Save to Cloud', exact: true }).click();
+    await first.getByRole('button', { name: 'Save a new cloud copy', exact: true }).click();
     await expect(first.getByRole('status').filter({ hasText: 'Saved Untitled Design' })).toBeVisible();
     expect(writes).toBe(1);
 
@@ -89,14 +91,32 @@ test('cloud save is explicit, reopens in another session, and protects against s
     await second.getByRole('button', { name: 'Cloud', exact: true }).click();
 
     await first.getByRole('button', { name: 'Close', exact: true }).click();
+    await first.reload();
+    await first.getByRole('tab', { name: 'Library' }).click();
     await first.getByRole('button', { name: /JÄRSTORP white laminate/ }).click();
     await first.getByRole('button', { name: 'Undo', exact: true }).click();
+    await first.getByRole('button', { name: 'Redo', exact: true }).click();
     await first.getByRole('button', { name: 'Cloud', exact: true }).click();
-    await first.getByRole('button', { name: 'Save to Cloud', exact: true }).click();
+    await expect(first.getByText('Linked cloud design: Untitled Design')).toBeVisible();
+    await first.getByRole('button', { name: 'Update cloud design', exact: true }).click();
     await expect(first.getByRole('status').filter({ hasText: 'Saved Untitled Design' })).toBeVisible();
-    await second.getByRole('button', { name: 'Save to Cloud', exact: true }).click();
+    expect(inserts).toBe(1);
+    expect(row?.snapshot).not.toHaveProperty('cloudLink');
+    expect(row?.snapshot).toMatchObject({ doc: { customParts: [expect.any(Object), expect.any(Object)] } });
+    await second.getByRole('button', { name: 'Update cloud design', exact: true }).click();
     await expect(second.getByRole('status').filter({ hasText: 'changed elsewhere' })).toBeVisible();
     expect(row?.revision).toBe(2);
+    await first.getByRole('button', { name: 'Close', exact: true }).click();
+    const chooser = first.waitForEvent('filechooser');
+    await first.getByRole('button', { name: 'Open File', exact: true }).click();
+    await (await chooser).setFiles({
+      name: 'Separate.forma.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(row?.snapshot)),
+    });
+    await expect(first.getByText('Separate', { exact: true })).toBeVisible();
+    await first.getByRole('button', { name: 'Cloud', exact: true }).click();
+    await expect(first.getByRole('button', { name: 'Save a new cloud copy', exact: true })).toBeVisible();
+    await expect(first.getByRole('button', { name: 'Update cloud design', exact: true })).toHaveCount(0);
 
     offline = true;
     await second.getByRole('button', { name: 'Save a cloud copy', exact: true }).click();

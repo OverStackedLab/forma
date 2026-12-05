@@ -36,15 +36,25 @@ export function createDefaultDocument(): FormaDocument {
   };
 }
 
+/** Local autosave metadata; never part of a file export or cloud snapshot. */
+export type DraftCloudLink = {
+  project: string;
+  owner: string;
+  id: string;
+  revision: number;
+  title: string;
+};
+
 export type DocumentStore = FormaDocument & {
   /** Ephemeral identity of the current locally open design (never serialized). */
   documentEpoch: number;
+  cloudLink?: DraftCloudLink;
   /** Replaces the whole undoable slice — used by undo, redo and version restore. */
   replaceSnapshot: (snapshot: DocumentSnapshot) => void;
   setVersions: (versions: SavedVersion[], currentVersionId: string | null) => void;
   setDocTitle: (title: string) => void;
   setNotes: (notes: string) => void;
-  hydrate: (doc: FormaDocument, replaceActive?: boolean) => void;
+  hydrate: (doc: FormaDocument, replacement?: { cloudLink?: DraftCloudLink }) => void;
 };
 
 export const useDocumentStore = create<DocumentStore>()(
@@ -55,8 +65,9 @@ export const useDocumentStore = create<DocumentStore>()(
     setVersions: (versions, currentVersionId) => set({ versions, currentVersionId }),
     setDocTitle: (docTitle) => set({ docTitle }),
     setNotes: (notes) => set({ notes }),
-    hydrate: (doc, replaceActive = false) => set((state) => ({
-      ...doc, documentEpoch: state.documentEpoch + (replaceActive ? 1 : 0),
+    hydrate: (doc, replacement) => set((state) => ({
+      ...doc,
+      ...(replacement && { documentEpoch: state.documentEpoch + 1, cloudLink: replacement.cloudLink }),
     })),
   })),
 );

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { cloudConfigured, getCloudClient } from '@/cloud/client';
-import { CloudConflict, cloudDesigns, type CloudDesign, type CloudVersion } from '@/cloud/cloudDesigns';
+import { cloudConfigured, cloudProjectUrl, getCloudClient } from '@/cloud/client';
+import { CloudConflict, cloudDesigns, type CloudDesign } from '@/cloud/cloudDesigns';
 import { currentDocumentEnvelope, openCloudSnapshot } from '@/store/actions';
 import { useDocumentStore } from '@/store/documentStore';
 import { Button } from './primitives/Button';
-
-type CloudLink = CloudVersion & { owner: string; epoch: number };
 
 export function CloudWorkspace() {
   if (!cloudConfigured) return null;
@@ -24,9 +22,8 @@ function ConfiguredCloudWorkspace() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [designs, setDesigns] = useState<CloudDesign[]>([]);
-  const [link, setLink] = useState<CloudLink>();
-  const epoch = useDocumentStore((state) => state.documentEpoch);
-  const currentLink = link?.owner === session?.user.id && link?.epoch === epoch ? link : undefined;
+  const link = useDocumentStore((state) => state.cloudLink);
+  const currentLink = link && link.owner === session?.user.id && link.project === cloudProjectUrl ? link : undefined;
   const [chosen, setChosen] = useState<CloudDesign>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,9 +48,14 @@ function ConfiguredCloudWorkspace() {
         if (cancelled) return;
         const nextOwner = next?.user.id;
         if (owner.current !== nextOwner || event === 'SIGNED_OUT') {
-          setLink(undefined);
           setDesigns([]);
           setChosen(undefined);
+        }
+        if (event === 'SIGNED_OUT') {
+          const localLink = useDocumentStore.getState().cloudLink;
+          if (localLink && localLink.owner === owner.current && localLink.project === cloudProjectUrl) {
+            useDocumentStore.setState({ cloudLink: undefined });
+          }
         }
         owner.current = nextOwner;
         setSession(next);
@@ -112,14 +114,19 @@ function ConfiguredCloudWorkspace() {
     }, create ? 'Could not create that account. Check the email and password and try again.' : 'Could not sign in. Check your credentials and connection and try again.');
   };
 
-  const save = (asCopy: boolean) => {
+  const save = (intent: 'insert' | 'update') => {
     const user = session?.user.id;
-    if (!client || !user) return;
+    const project = cloudProjectUrl;
+    if (!client || !user || !project) return;
     void perform(async () => {
-      const epoch = useDocumentStore.getState().documentEpoch;
-      const version = !asCopy && link?.owner === user && link.epoch === epoch ? link : undefined;
+      const { documentEpoch: epoch, cloudLink } = useDocumentStore.getState();
+      const version = cloudLink?.owner === user && cloudLink.project === project ? cloudLink : undefined;
+      if (intent === 'update' && !version) {
+        setMessage('This local draft is no longer linked. Nothing was uploaded.');
+        return;
+      }
       const snapshot = currentDocumentEnvelope();
-      const saved = await cloudDesigns(client).save(snapshot, version);
+      const saved = await cloudDesigns(client).save(snapshot, intent === 'update' ? version : undefined);
       if (owner.current !== user) return;
       listGeneration.current += 1;
       setDesigns((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
@@ -128,7 +135,7 @@ function ConfiguredCloudWorkspace() {
         if (owner.current === user && generation === listGeneration.current) setDesigns(rows);
       }).catch(() => {});
       if (useDocumentStore.getState().documentEpoch === epoch) {
-        setLink({ id: saved.id, revision: saved.revision, owner: user, epoch });
+        useDocumentStore.setState({ cloudLink: { id: saved.id, revision: saved.revision, title: saved.title, owner: user, project } });
       }
       setMessage(`Saved ${saved.title} to the cloud.`);
     }, 'Could not save to the cloud. Your local draft was not changed.');
@@ -136,7 +143,8 @@ function ConfiguredCloudWorkspace() {
 
   const openChosen = () => {
     const user = session?.user.id;
-    if (!client || !user || !chosen) return;
+    const project = cloudProjectUrl;
+    if (!client || !user || !project || !chosen) return;
     void perform(async () => {
       const localBefore = useDocumentStore.getState();
       const design = await cloudDesigns(client).open(chosen.id);
@@ -145,8 +153,9 @@ function ConfiguredCloudWorkspace() {
         setMessage('Your local design changed while opening. Nothing was replaced; try again.');
         return;
       }
-      if (!openCloudSnapshot(design.snapshot)) throw new Error('Invalid cloud design');
-      setLink({ id: design.id, revision: design.revision, owner: user, epoch: useDocumentStore.getState().documentEpoch });
+      if (!openCloudSnapshot(design.snapshot, {
+        id: design.id, revision: design.revision, title: design.title, owner: user, project,
+      })) throw new Error('Invalid cloud design');
       setChosen(undefined);
       setMessage(`Opened ${design.title} from the cloud.`);
     }, 'Could not open that cloud design. Your local draft was not changed.');
@@ -187,14 +196,17 @@ function ConfiguredCloudWorkspace() {
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={busy} onClick={() => save(false)}>Save to Cloud</Button>
-                {currentLink && <Button disabled={busy} onClick={() => save(true)}>Save a cloud copy</Button>}
+                <Button variant="primary" disabled={busy} onClick={() => save(currentLink ? 'update' : 'insert')}>
+                  {currentLink ? 'Update cloud design' : 'Save a new cloud copy'}
+                </Button>
+                {currentLink && <Button disabled={busy} onClick={() => save('insert')}>Save a cloud copy</Button>}
                 <Button disabled={busy} onClick={() => void perform(async () => {
                   const { error } = await client.auth.signOut({ scope: 'local' });
                   if (error) throw error;
                   setMessage('Signed out. Your local design is unchanged.');
                 }, 'Could not sign out. Try again when connected.')}>Sign out</Button>
               </div>
+              {currentLink && <p>Linked cloud design: {currentLink.title}</p>}
               <h3 className="font-semibold">Open from Cloud</h3>
               {designs.length === 0 && <p className="text-ink/65">No cloud designs yet.</p>}
               <ul className="max-h-48 space-y-1 overflow-auto">
