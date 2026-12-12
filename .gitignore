@@ -22,3 +22,8 @@ dist-ssr
 
 # Local screenshots
 shot-*.png
+
+# Local backend credentials; keep only the blank template tracked.
+.env
+.env.*
+!.env.example
