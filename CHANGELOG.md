@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The hardware library offers the black ENERYDA knob (Ø27 × 24 mm, IKEA 803.475.06) for new placements. Saved BAGGANÄS knobs keep their shape, size, position and finish (#65).
 - Dragging in the viewport — orbit, pan, or a gizmo — shows a closed hand. The arrow returns when the pointer is released, including outside the canvas (#38).
 
 ### Added

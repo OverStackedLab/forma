@@ -2,6 +2,102 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultDocument } from './documentStore';
 import { loadFormaText, migrate, normalize, SCHEMA_VERSION } from './persistence';
 
+describe('saved knobs', () => {
+  it('keeps a BAGGANÄS knob when a file is reopened', () => {
+    const saved = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      doc: {
+        ...createDefaultDocument(),
+        customParts: [{
+          id: 'knob-1',
+          label: 'BAGGANÄS knob black 21 mm',
+          w: 30,
+          h: 30,
+          d: 28,
+          shape: 'bagganas',
+          category: 'hardware',
+          presetId: 'bagganas',
+          grainAxis: null,
+          edgeBanding: [],
+        }],
+        transforms: {
+          'knob-1': {
+            position: [0.4, 0.8, 0.314],
+            quaternion: [0, 0, 0, 1],
+            scale: [1, 1, 1],
+          },
+        },
+        overrides: { 'knob-1': { material: 'metal', color: 'brass' } },
+      },
+    });
+    const result = loadFormaText(saved);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.customParts[0]).toMatchObject({
+      label: 'BAGGANÄS knob black 21 mm',
+      w: 30,
+      h: 30,
+      d: 28,
+      shape: 'bagganas',
+      category: 'hardware',
+      presetId: 'bagganas',
+    });
+    expect(result.doc.transforms['knob-1']?.position).toEqual([0.4, 0.8, 0.314]);
+    expect(result.doc.overrides['knob-1']).toEqual({ material: 'metal', color: 'brass' });
+  });
+
+  it('keeps an older cylinder BAGGANÄS on the disc profile instead of ENERYDA', () => {
+    const doc = normalize({
+      ...createDefaultDocument(),
+      customParts: [{
+        id: 'knob-1',
+        label: 'BAGGANÄS knob black 21 mm',
+        w: 21,
+        h: 21,
+        d: 24,
+        shape: 'cylinder',
+        category: 'hardware',
+        presetId: 'bagganas',
+        grainAxis: null,
+        edgeBanding: [],
+      }],
+    });
+    expect(doc.customParts[0]).toMatchObject({
+      shape: 'bagganas',
+      presetId: 'bagganas',
+      w: 21,
+      h: 21,
+      d: 24,
+    });
+  });
+
+  it('keeps a saved ENERYDA bow pull separate from the knob', () => {
+    const doc = normalize({
+      ...createDefaultDocument(),
+      customParts: [{
+        id: 'pull-1',
+        label: 'ENERYDA bow pull',
+        w: 112,
+        h: 17,
+        d: 30,
+        shape: 'eneryda',
+        category: 'hardware',
+        presetId: 'eneryda',
+        grainAxis: null,
+        edgeBanding: [],
+      }],
+    });
+    expect(doc.customParts[0]).toMatchObject({
+      label: 'ENERYDA bow pull',
+      w: 112,
+      h: 17,
+      d: 30,
+      shape: 'eneryda',
+      category: 'hardware',
+    });
+  });
+});
+
 describe('design notes persistence', () => {
   it('loads a current-schema document without notes as an empty string', () => {
     const { notes: _notes, ...legacy } = createDefaultDocument();

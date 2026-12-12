@@ -7,7 +7,7 @@ alwaysApply: true
 
 Work on `dev` unless the user explicitly asks for a feature branch.
 
-If they ask for a feature branch, name it `cursor/<name>-25a8` and open that PR against `dev`.
+If they ask for a feature branch, name it `<type>/<name>-25a8` (`feature`, `fix`, and so on) and open that PR against `dev`. Do not prefix the branch with `cursor`.
 
 When the work is already on `dev` and they ask for a PR, open it from `dev` to `main`. Do not create a feature branch for that.
 
