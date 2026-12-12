@@ -292,7 +292,7 @@ test('switching gizmo tools preserves the current selection', async ({ page }) =
   // These buttons are absolutely-positioned siblings of the canvas over empty
   // background — clicking them must not bubble into a raycast that clears
   // the selection.
-  for (const label of ['Move (G)', 'Rotate (R)', 'Scale (S)', 'Pan (H)', 'Select (Q)']) {
+  for (const label of ['Move (W)', 'Rotate (E)', 'Scale (R)', 'Pan (H)', 'Select (Q)']) {
     await page.getByRole('button', { name: label }).click();
     await expect(page.getByText('1 selected')).toBeVisible();
   }
@@ -305,9 +305,9 @@ test('Escape turns off temporary tools without clearing the selection', async ({
   await page.goto('/');
   await insertShelf(page);
   await page.getByRole('tab', { name: 'Assembly' }).click();
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   await page.getByRole('button', { name: 'Measure' }).click();
-  await expect(page.getByRole('button', { name: 'Scale (S)' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Scale (R)' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -334,7 +334,7 @@ test('arrow keys nudge while the move gizmo is active', async ({ page }) => {
   await insertShelf(page);
   await expect(page.locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Front', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Move (G)' }).click();
+  await page.getByRole('button', { name: 'Move (W)' }).click();
 
   const xPosition = page.getByLabel('X Position in millimetres');
   await expect(xPosition).toHaveValue('0');
@@ -1054,9 +1054,9 @@ test('flush faces draw an alignment witness', async ({ page }) => {
   const yPosition = page.getByLabel('Y Position in millimetres');
   await yPosition.fill('27');
   await yPosition.blur();
-  await page.getByRole('button', { name: 'Move (G)' }).click();
+  await page.getByRole('button', { name: 'Move (W)' }).click();
   await expect(page.getByTestId('selection-align-dimension').filter({ hasText: '0 mm' })).toBeVisible();
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   await expect(page.getByTestId('selection-align-dimension')).toHaveCount(0);
 });
 
@@ -1072,7 +1072,7 @@ test('a moving group shows alignment when it lines up with another group', async
   await wall.click({ modifiers: ['Shift'] });
   await page.getByRole('button', { name: 'Align Left' }).click();
   await expect(page.getByText('Wall cabinet 60 cm aligned left with Base cabinet 60 cm')).toBeVisible();
-  await page.getByRole('button', { name: 'Move (G)' }).click();
+  await page.getByRole('button', { name: 'Move (W)' }).click();
   await expect(page.getByTestId('selection-align-dimension').filter({ hasText: '0 mm' }).first()).toBeVisible();
 });
 
@@ -1086,12 +1086,12 @@ test('overall width, height, and depth belong to the scale gizmo', async ({ page
   // an insert leaves selected must not carry them.
   await expect(page.getByTestId('selection-overall-dimension')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   await expect(page.getByTestId('selection-overall-dimension').filter({ hasText: 'W 600 mm' })).toBeVisible();
   await expect(page.getByTestId('selection-overall-dimension').filter({ hasText: 'H 800 mm' })).toBeVisible();
   await expect(page.getByTestId('selection-overall-dimension').filter({ hasText: 'D 600 mm' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Move (G)' }).click();
+  await page.getByRole('button', { name: 'Move (W)' }).click();
   await expect(page.getByTestId('selection-overall-dimension')).toHaveCount(0);
 });
 
@@ -1099,7 +1099,7 @@ test('typing an overall witness with the scale gizmo resizes the selection', asy
   await gotoMm(page);
   await insertShelf(page);
   await expect(page.locator('canvas')).toBeVisible();
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   const label = page.getByTestId('selection-overall-dimension').filter({ hasText: 'W 800 mm' });
   await expect(label).toBeVisible();
   await label.click();
@@ -1235,7 +1235,7 @@ test('resizing with the scale gizmo updates the Dimensions fields to match', asy
   // gizmo entirely.
   await page.getByRole('button', { name: 'Frame', exact: true }).click();
   await page.waitForTimeout(1500);
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   await page.waitForTimeout(500);
 
   const widthInput = page.getByLabel('Width in millimetres');
@@ -1285,7 +1285,7 @@ test('resizing a cabinet with the scale gizmo updates its parametric dimensions'
 
   await page.getByRole('button', { name: 'Frame', exact: true }).click();
   await page.waitForTimeout(1500);
-  await page.getByRole('button', { name: 'Scale (S)' }).click();
+  await page.getByRole('button', { name: 'Scale (R)' }).click();
   await page.waitForTimeout(500);
 
   const width = page.getByLabel('Cabinet Width in millimetres');

@@ -16,7 +16,7 @@ test('adds, moves, edits and reopens a point light without adding a part', async
   await addCountertop(page);
   await page.getByRole('button', { name: 'Add Light' }).click();
   await expect(lightRow(page)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Move (G)' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Move (W)' })).toHaveAttribute('aria-pressed', 'true');
   const x = page.locator('[data-gizmo-axis="X"]');
   await expect(x).toBeVisible();
   await expect(page.locator('[data-gizmo-axis="Z"]')).toBeHidden();

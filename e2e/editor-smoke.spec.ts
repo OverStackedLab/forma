@@ -99,3 +99,25 @@ test('saving and reopening restores both parts, the edited transform, and hidden
   await partRow(page, walnut).click();
   await expect(xPosition(page)).toHaveValue('725');
 });
+
+test('Maya shortcuts switch tools without clearing the selection or taking over text input', async ({ page }) => {
+  await openEditor(page);
+  await addCountertops(page, walnut, white);
+  await page.getByRole('button', { name: 'Select All', exact: true }).click();
+
+  for (const [key, label] of [['w', 'Move (W)'], ['e', 'Rotate (E)'], ['r', 'Scale (R)'], ['q', 'Select (Q)']]) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(partRow(page, walnut)).toHaveAttribute('aria-selected', 'true');
+    await expect(partRow(page, white)).toHaveAttribute('aria-selected', 'true');
+  }
+  await expect(page.locator('[data-gizmo-axis="X"]')).toBeHidden();
+
+  await partRow(page, walnut).click();
+  await page.keyboard.press('w');
+  const name = page.getByRole('textbox', { name: 'Part name' });
+  await name.fill('');
+  await name.pressSequentially('qwer');
+  await expect(name).toHaveValue('qwer');
+  await expect(page.getByRole('button', { name: 'Move (W)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
