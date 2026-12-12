@@ -11,6 +11,9 @@ export type AlignEdge = 'left' | 'right' | 'center-x' | 'front' | 'back' | 'top'
  * refs through the whole tree.
  */
 export type ViewportApi = {
+  /** User-invoked Frame/F; preserves projection and orientation. */
+  frameCurrentView: (ids: readonly string[]) => void;
+  /** Automatic framing after inserting a new part. */
   frameSelection: (ids: readonly string[]) => void;
   frameAll: () => void;
   goToPreset: (preset: CameraPreset) => void;

@@ -65,6 +65,7 @@ export class GizmoController {
   private pivotAttached = false;
   private relatives = new Map<string, THREE.Matrix4>();
   private ids: string[] = [];
+  private light: { id: string; root: THREE.Object3D } | null = null;
   private mode: GizmoMode = 'select';
   private dragging = false;
   private snapEnabled = false;
@@ -127,9 +128,16 @@ export class GizmoController {
     this.applyGizmoIncrements();
   }
 
-  sync(mode: GizmoMode, selectedIds: readonly string[]): void {
+  sync(
+    mode: GizmoMode,
+    selectedIds: readonly string[],
+    light: { id: string; root: THREE.Object3D } | null = null,
+  ): void {
+    this.light = light;
+    // Point lights have a position only. Do not attach a Rotate or Scale gizmo.
+    if (light && mode !== 'translate') mode = 'select';
     this.controls.camera = this.scene.camera;
-    const ids = selectedIds.filter((id) => this.builder.getRoot(id));
+    const ids = light ? [light.id] : selectedIds.filter((id) => this.builder.getRoot(id));
     this.ids = ids;
     this.mode = mode;
     this.applyGizmoIncrements();
@@ -144,7 +152,7 @@ export class GizmoController {
     this.controls.setMode(mode);
 
     if (ids.length === 1) {
-      const root = this.builder.getRoot(ids[0]!);
+      const root = light?.root ?? this.builder.getRoot(ids[0]!);
       if (root) this.controls.attach(root);
       this.pivotAttached = false;
       return;
@@ -220,7 +228,7 @@ export class GizmoController {
   }
 
   private applyLiveFaceSnap(): void {
-    if (!this.dragging || this.mode !== 'translate' || !this.snapEnabled || this.shiftHeld) {
+    if (this.light || !this.dragging || this.mode !== 'translate' || !this.snapEnabled || this.shiftHeld) {
       this.guide.clear();
       return;
     }
@@ -241,7 +249,7 @@ export class GizmoController {
   private readTransforms(): Record<string, Transform> {
     const out: Record<string, Transform> = {};
     for (const id of this.ids) {
-      const root = this.builder.getRoot(id);
+      const root = this.light?.root ?? this.builder.getRoot(id);
       if (!root) continue;
       out[id] = {
         position: root.position.toArray() as [number, number, number],

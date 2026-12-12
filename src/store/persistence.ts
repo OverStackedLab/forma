@@ -6,6 +6,7 @@ import { dividerPositions, MAX_SHELF_COUNT, shelfPositions } from '@/domain/cabi
 import { DRAWER_DIM_LIMITS, resolveDrawerPresetId } from '@/domain/drawers';
 import {
   CUSTOM_PANEL_LIMITS,
+  findPanelPreset,
   isColorId,
   isHardwareFinishId,
   isMaterialId,
@@ -26,6 +27,7 @@ import type {
 } from '@/domain/types';
 import { createDefaultDocument, useDocumentStore } from './documentStore';
 import { useUiStore } from './uiStore';
+import { normalizeSceneLights } from '@/domain/sceneLights';
 
 const STORAGE_KEY = 'forma:doc';
 /** A display preference, not document data — its own key, no schema versioning. */
@@ -156,7 +158,7 @@ function inferredPreset(label: string) {
     return PANEL_PRESETS.find((preset) => preset.id === 'borghamn');
   if (normalized.includes('eneryda') || normalized.includes('handle'))
     return PANEL_PRESETS.find((preset) => preset.id === 'eneryda');
-  if (normalized.includes('baggan')) return PANEL_PRESETS.find((preset) => preset.id === 'bagganas');
+  if (normalized.includes('baggan')) return findPanelPreset('bagganas');
   if (normalized.includes('knob')) return PANEL_PRESETS.find((preset) => preset.id === 'knob');
   if (normalized.includes('fridge') || normalized.includes('freezer'))
     return PANEL_PRESETS.find((preset) => preset.id === 'fridge-600');
@@ -193,6 +195,7 @@ function normalizePart(value: unknown): CustomPart | null {
     part.shape !== 'box'
     && part.shape !== 'cylinder'
     && part.shape !== 'bagganas'
+    && part.shape !== 'eneryda-knob'
     && part.shape !== 'eneryda'
     && part.shape !== 'borghamn'
     && part.shape !== 'enhet-leg'
@@ -200,6 +203,7 @@ function normalizePart(value: unknown): CustomPart | null {
     && part.shape !== 'bodbyn-door'
     && part.shape !== 'bodbyn-glass'
     && part.shape !== 'bodbyn-muntin-glass'
+    && part.shape !== 'bodbyn-eight-pane-glass'
     && part.shape !== 'fridge'
     && part.shape !== 'hob'
     && part.shape !== 'dishwasher'
@@ -219,17 +223,14 @@ function normalizePart(value: unknown): CustomPart | null {
   const thicknessAxis = part.thicknessAxis;
   const validAxis = thicknessAxis === 'w' || thicknessAxis === 'h' || thicknessAxis === 'd';
   const label = part.label.trim() || 'Untitled Part';
-  const explicitPreset =
-    typeof part.presetId === 'string'
-      ? PANEL_PRESETS.find((preset) => preset.id === part.presetId)
-      : undefined;
+  const explicitPreset = typeof part.presetId === 'string' ? findPanelPreset(part.presetId) : undefined;
   const preset = explicitPreset ?? inferredPreset(label);
   // Prefer the catalog shape so older BAGGANÄS saves (stored as cylinder) pick up the disc profile.
   const shape = explicitPreset?.shape ?? part.shape;
   const category =
     part.category === 'panel' || part.category === 'front' || part.category === 'hardware'
       ? part.category
-      : preset?.category ?? (shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg' ? 'hardware' : 'panel');
+      : preset?.category ?? (shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg' ? 'hardware' : 'panel');
   const grainAxis =
     part.grainAxis === 'w' || part.grainAxis === 'h' || part.grainAxis === 'd'
       ? part.grainAxis
@@ -251,7 +252,7 @@ function normalizePart(value: unknown): CustomPart | null {
     h,
     d,
     shape,
-    thicknessAxis: category === 'hardware' || shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg'
+    thicknessAxis: category === 'hardware' || shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg'
       ? null
       : validAxis ? thicknessAxis as DimensionAxis : undefined,
     grainAxis,
@@ -455,6 +456,7 @@ function normalizeSnapshot(value: unknown, legacyAxes = false): DocumentSnapshot
       : [],
     transforms,
     groups,
+    lights: normalizeSceneLights(doc.lights),
   };
 }
 
@@ -557,6 +559,7 @@ function stripActions(state: FormaDocument & Record<string, unknown>): FormaDocu
     hiddenIds: state.hiddenIds,
     transforms: state.transforms,
     groups: state.groups,
+    lights: state.lights,
     docTitle: state.docTitle,
     notes: state.notes,
     versions: state.versions,

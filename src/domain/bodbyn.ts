@@ -105,9 +105,36 @@ export function bodbynPieces(w: number, h: number, d: number): BodbynPiece[] {
 
 /** Glass-front pieces for the shape the mesh is rebuilding. */
 export function glassFrontPieces(shape: PanelShape, w: number, h: number, d: number): DoorPiece[] {
+  if (shape === 'bodbyn-eight-pane-glass') return bodbynEightPanePieces(w, h, d);
   if (shape === 'bodbyn-muntin-glass') return bodbynGlassPieces(w, h, d, true);
   if (shape === 'bodbyn-glass') return bodbynGlassPieces(w, h, d);
   return axstadGlassPieces(w, h, d);
+}
+
+/**
+ * The tall 30×100 cm BODBYN front has two columns and four rows over
+ * one inset glass sheet. The frame and bar proportions approximate the photo.
+ */
+function bodbynEightPanePieces(w: number, h: number, d: number): DoorPiece[] {
+  const pieces = framedGlassPieces(w, h, d, 45);
+  const glass = pieces.find((piece) => piece.role === 'glass');
+  if (!glass) return pieces;
+  const { x, y } = glass.size;
+  const vertical = Math.min(BODBYN_MUNTIN_MM, x / 4);
+  const horizontal = Math.min(BODBYN_MUNTIN_MM, y / 10);
+  return [
+    ...pieces,
+    {
+      role: 'muntin',
+      size: { x: vertical, y, z: d },
+      position: { x: 0, y: 0, z: 0 },
+    },
+    ...[-0.28, 0, 0.28].map((fraction): DoorPiece => ({
+      role: 'muntin',
+      size: { x, y: horizontal, z: d },
+      position: { x: 0, y: fraction * y, z: 0 },
+    })),
+  ];
 }
 
 /**
