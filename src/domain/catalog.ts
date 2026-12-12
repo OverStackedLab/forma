@@ -105,7 +105,7 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     grainAxis: null,
     edgeBanding: [],
     defaultQuaternion: [0, 0, 0, 1],
-    finishId: 'off-white',
+    finishId: 'white',
   },
   {
     // IKEA Spain 904.850.31: each 60×100 cm wall-cabinet pair uses two of these fronts.
@@ -122,7 +122,7 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     grainAxis: null,
     edgeBanding: [],
     defaultQuaternion: [0, 0, 0, 1],
-    finishId: 'off-white',
+    finishId: 'white',
   },
   countertopPreset(
     'countertop-karlby-walnut-1860',
@@ -152,6 +152,24 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     '1860×28×635 mm · ash effect laminate',
     'ash',
   ),
+  {
+    // IKEA ENERYDA 803.475.06: traditional round black knob, Ø27 × 24 mm projection.
+    // A separate product from the ENERYDA bow pull.
+    id: 'eneryda-knob',
+    label: 'ENERYDA knob black 27 mm',
+    w: 27,
+    h: 27,
+    d: 24,
+    icon: 'panel_knob',
+    shape: 'eneryda-knob',
+    category: 'hardware',
+    description: 'Ø27×24 mm · black · IKEA 803.475.06',
+    thicknessAxis: null,
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1],
+    finishId: 'matte-black',
+  },
   {
     // IKEA MATMÄSSIG 104.670.93: 59 cm induction hob, 56×49 cm worktop cutout.
     id: 'matmassig-590',
@@ -280,6 +298,36 @@ export function resolveCabinetPresetId(id: string | undefined): CabinetPresetId 
   return CABINET_PRESETS.find((preset) => preset.id === id)?.id;
 }
 
+/**
+ * Hardware kept so older files still resolve. Not offered for new placements.
+ * BAGGANÄS stays its own shape — opening a file must not swap it for ENERYDA.
+ */
+export const RETIRED_PANEL_PRESETS: readonly PanelPreset[] = [
+  {
+    // IKEA BAGGANÄS 903.384.17: round black knob, Ø21 × 24 mm projection.
+    id: 'bagganas',
+    label: 'BAGGANÄS knob black 21 mm',
+    w: 21,
+    h: 21,
+    d: 24,
+    icon: 'panel_knob',
+    shape: 'bagganas',
+    category: 'hardware',
+    description: 'Ø21×24 mm · black · IKEA 903.384.17',
+    thicknessAxis: null,
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1],
+    finishId: 'matte-black',
+  },
+];
+
+export function findPanelPreset(id: string | undefined): PanelPreset | undefined {
+  if (!id) return undefined;
+  return PANEL_PRESETS.find((preset) => preset.id === id)
+    ?? RETIRED_PANEL_PRESETS.find((preset) => preset.id === id);
+}
+
 export const DEFAULT_MATERIAL_ID: MaterialId = 'ash';
 export const DEFAULT_COLOR_ID: ColorId = 'white';
 export const DEFAULT_HARDWARE_FINISH_ID: HardwareFinishId = 'matte-black';
@@ -346,7 +394,7 @@ export function isAppliancePreset(preset: PanelPreset): boolean {
 
 /** Round purchased knobs share diameter + projection controls. */
 export function isRoundHardwareShape(shape: string | undefined): boolean {
-  return shape === 'cylinder' || shape === 'bagganas';
+  return shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob';
 }
 
 /** Floor-standing round legs share diameter (X/Z) + height (Y) controls. */

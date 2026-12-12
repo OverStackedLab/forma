@@ -32,6 +32,15 @@ describe('viewport drag cursor', () => {
     expect(dragCursorStyle(ended)).toBe('');
   });
 
+  it('shows the open hand for temporary pan unless a drag owns the cursor', () => {
+    const armed = beginDragCursor(IDLE_DRAG_CURSOR, pointer());
+    expect(dragCursorStyle(armed, true)).toBe('grab');
+    const dragged = moveDragCursor(armed, pointer({ clientX: 20 }));
+    expect(dragCursorStyle(dragged, true)).toBe('grabbing');
+    expect(dragCursorStyle(dragged, false)).toBe('grabbing');
+    expect(dragCursorStyle(endDragCursor(dragged, 1), true)).toBe('grab');
+  });
+
   it('ignores a pointerup from a different pointer', () => {
     const armed = beginDragCursor(IDLE_DRAG_CURSOR, pointer());
     expect(endDragCursor(armed, 2)).toBe(armed);

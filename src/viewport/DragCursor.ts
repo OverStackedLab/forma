@@ -46,13 +46,14 @@ export function endDragCursor(phase: DragCursorPhase, pointerId: number): DragCu
   return IDLE_DRAG_CURSOR;
 }
 
-export function dragCursorStyle(phase: DragCursorPhase): '' | 'grabbing' {
-  return phase.grabbing ? 'grabbing' : '';
+export function dragCursorStyle(phase: DragCursorPhase, temporaryPan = false): '' | 'grab' | 'grabbing' {
+  if (phase.grabbing) return 'grabbing';
+  return temporaryPan ? 'grab' : '';
 }
 
 /**
- * Shows a closed hand on the viewport canvas while a drag is in progress
- * (orbit, pan, or a gizmo), then restores the default cursor.
+ * Shows an open hand while temporary pan is ready and a closed hand during
+ * any viewport drag (orbit, pan, or a gizmo).
  *
  * The inline style lives on the canvas only, so text inputs, clearance
  * labels (`cursor-text`), and the Measure tool keep their own cursors.
@@ -62,6 +63,8 @@ export function dragCursorStyle(phase: DragCursorPhase): '' | 'grabbing' {
  */
 export class DragCursor {
   private phase: DragCursorPhase = IDLE_DRAG_CURSOR;
+  private temporaryPan = false;
+  private readonly restingCursor: string;
 
   private readonly onPointerDown = (event: PointerEvent) => {
     const next = beginDragCursor(this.phase, event);
@@ -80,21 +83,40 @@ export class DragCursor {
     const next = endDragCursor(this.phase, event.pointerId);
     if (next === this.phase) return;
     this.phase = next;
-    this.element.style.cursor = '';
+    this.updateStyle();
     this.unlistenEnd();
   };
 
+  private readonly onBlur = () => {
+    this.phase = IDLE_DRAG_CURSOR;
+    this.temporaryPan = false;
+    this.unlistenEnd();
+    this.updateStyle();
+  };
+
   constructor(private readonly element: HTMLElement) {
+    this.restingCursor = element.style.cursor;
     element.addEventListener('pointerdown', this.onPointerDown);
     element.addEventListener('pointermove', this.onPointerMove);
     element.addEventListener('pointerup', this.onPointerEnd);
     element.addEventListener('pointercancel', this.onPointerEnd);
+    window.addEventListener('blur', this.onBlur);
+  }
+
+  setTemporaryPan(active: boolean): void {
+    if (this.temporaryPan === active) return;
+    this.temporaryPan = active;
+    this.updateStyle();
   }
 
   private apply(next: DragCursorPhase): void {
     if (next === this.phase) return;
     this.phase = next;
-    this.element.style.cursor = dragCursorStyle(next);
+    this.updateStyle();
+  }
+
+  private updateStyle(): void {
+    this.element.style.cursor = dragCursorStyle(this.phase, this.temporaryPan) || this.restingCursor;
   }
 
   private unlistenEnd(): void {
@@ -108,8 +130,7 @@ export class DragCursor {
     this.element.removeEventListener('pointermove', this.onPointerMove);
     this.element.removeEventListener('pointerup', this.onPointerEnd);
     this.element.removeEventListener('pointercancel', this.onPointerEnd);
-    this.unlistenEnd();
-    this.phase = IDLE_DRAG_CURSOR;
-    this.element.style.cursor = '';
+    window.removeEventListener('blur', this.onBlur);
+    this.onBlur();
   }
 }

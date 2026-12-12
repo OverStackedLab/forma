@@ -183,6 +183,21 @@ export class SceneManager {
     this.orthographic.updateProjectionMatrix();
   }
 
+  /** Freeze the current view without inheriting the previous orbit/pan gesture. */
+  stopCameraDamping(): void {
+    const { controls, camera } = this;
+    if (!controls.enableDamping) return;
+    const position = camera.position.clone();
+    const target = controls.target.clone();
+    // Consume OrbitControls' residual delta, then restore the pre-flush pose.
+    controls.enableDamping = false;
+    controls.update();
+    camera.position.copy(position);
+    controls.target.copy(target);
+    controls.enableDamping = true;
+    controls.update();
+  }
+
   /** Pan tool swaps the orbit control's left mouse button to panning. */
   setPanMode(pan: boolean): void {
     this.panMode = pan;

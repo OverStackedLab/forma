@@ -201,6 +201,8 @@ function AssemblyTree() {
           </p>
         )}
 
+        <LightRows />
+
         {items.map((item) =>
           item.kind === 'part' ? (
             <PartRow
@@ -242,6 +244,31 @@ function AssemblyTree() {
         )}
       </div>
     </>
+  );
+}
+
+function LightRows() {
+  const lights = useDocumentStore((s) => s.lights);
+  const selected = useUiStore((s) => s.selectedLightId);
+  const select = useUiStore((s) => s.selectLight);
+  if (!lights.length) return null;
+
+  return (
+    <div role="group" aria-label="Scene lights" className="mb-2 border-b border-hairline pb-2">
+      {lights.map((light, index) => (
+        <button
+          key={light.id}
+          type="button"
+          role="treeitem"
+          aria-selected={selected === light.id}
+          className={`block w-full rounded px-2 py-1.5 text-left text-[11px] ${selected === light.id ? 'bg-select/15 text-select' : 'text-ink/70 hover:text-ink'}`}
+          onClick={() => select(light.id)}
+        >
+          Point light {index + 1}
+          {!light.enabled && <span className="ml-1 text-ink/40">(off)</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 

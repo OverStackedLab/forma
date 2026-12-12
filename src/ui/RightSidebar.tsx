@@ -56,6 +56,7 @@ import {
 import { IDENTITY_TRANSFORM, useDocumentStore } from '@/store/documentStore';
 import { useUiStore } from '@/store/uiStore';
 import { Button } from './primitives/Button';
+import { LightProperties } from './LightProperties';
 import { DimChip } from './primitives/DimChip';
 import { Icon } from './primitives/Icon';
 import { SliderField } from './primitives/SliderField';
@@ -70,12 +71,14 @@ const TABS = [
 export function RightSidebar() {
   const rightTab = useUiStore((s) => s.rightTab);
   const setRightTab = useUiStore((s) => s.setRightTab);
+  const lightId = useUiStore((s) => s.selectedLightId);
+  const light = useDocumentStore((s) => s.lights.find((item) => item.id === lightId));
 
   return (
     <aside className="flex w-[300px] flex-none flex-col border-l border-hairline bg-panel">
-      <UnderlineTabs tabs={TABS} value={rightTab} onChange={setRightTab} ariaLabel="Right panel" />
+      {!light && <UnderlineTabs tabs={TABS} value={rightTab} onChange={setRightTab} ariaLabel="Right panel" />}
       <div className="flex-1 overflow-y-auto p-4">
-        {rightTab === 'properties' ? <PropertiesTab /> : <FinishTab />}
+        {light ? <LightProperties key={light.id} light={light} /> : rightTab === 'properties' ? <PropertiesTab /> : <FinishTab />}
       </div>
     </aside>
   );
