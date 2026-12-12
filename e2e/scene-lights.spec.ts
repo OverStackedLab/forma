@@ -90,7 +90,7 @@ test('Render uses an enabled point light and omits its edit marker', async ({ pa
 
   await page.getByRole('button', { name: 'Add Light' }).click();
   expect((await renderState(page)).lights).toEqual([[
-    { type: 'PointLight', visible: false },
+    { type: 'PointLight', visible: true },
     { type: 'Mesh', visible: true },
   ]]);
   const brightness = page.getByRole('spinbutton', { name: 'Brightness in candela' });
