@@ -4,7 +4,7 @@ test('Space previews a hand without pointer movement and gives an active drag pr
   await page.goto('/');
   await page.getByRole('tab', { name: 'Library' }).click();
   await page.getByRole('button', { name: /KARLBY walnut veneer/ }).click();
-  const move = page.getByRole('button', { name: 'Move (G)' });
+  const move = page.getByRole('button', { name: 'Move (W)' });
   await move.click();
   const selection = page.getByRole('spinbutton', { name: 'X Position in centimetres' });
   const xPosition = await selection.inputValue();

@@ -11,7 +11,7 @@ async function selectCountertop(page: Page) {
 
 test('axis labels follow all transform modes and keep their on-screen size', async ({ page }) => {
   await selectCountertop(page);
-  for (const name of ['Move (G)', 'Rotate (R)', 'Scale (S)']) {
+  for (const name of ['Move (W)', 'Rotate (E)', 'Scale (R)']) {
     await page.getByRole('button', { name, exact: true }).click();
     for (const name of ['X', 'Y', 'Z'] as const) {
       await expect(axis(page, name)).toBeVisible();
@@ -39,7 +39,7 @@ test('axis labels follow all transform modes and keep their on-screen size', asy
 
 test('front view hides the aligned handle and labels do not block moving the X handle', async ({ page }) => {
   await selectCountertop(page);
-  await page.getByRole('button', { name: 'Move (G)', exact: true }).click();
+  await page.getByRole('button', { name: 'Move (W)', exact: true }).click();
   await page.getByRole('button', { name: 'Front', exact: true }).and(page.locator(':not([aria-pressed])')).click();
   const x = axis(page, 'X');
   await expect(x).toBeVisible();
@@ -62,6 +62,6 @@ test('front view hides the aligned handle and labels do not block moving the X h
   await page.getByRole('button', { name: 'Select (Q)', exact: true }).click();
   const canvas = (await page.locator('canvas').boundingBox())!;
   await page.mouse.click(canvas.x + canvas.width * 0.2, canvas.y + canvas.height * 0.2);
-  await page.getByRole('button', { name: 'Move (G)', exact: true }).click();
+  await page.getByRole('button', { name: 'Move (W)', exact: true }).click();
   await expect(x).toBeHidden();
 });

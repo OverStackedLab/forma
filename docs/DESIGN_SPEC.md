@@ -116,7 +116,7 @@ Full-bleed WebGL canvas with DOM overlays:
 - **Measure label** — follows the midpoint of the measured segment, `transform:translate(-50%,-130%)`, `background:#1A1815`, `color:#4FA3FF`, IBM Plex Mono 11px, `border:1px solid rgba(79,163,255,.4)`, `border-radius:5px`, `pointer-events:none`. Content: `{n} {unit}`; a diagonal span also shows ΔX / ΔY / ΔZ.
 - **Selection dimensions** — one selected piece or group draws witness lines and a length label in `#4FA3FF` to the nearest facing neighbour in each direction. With the move gizmo on, flush faces and a moving group lining up with another group use `#C68A46`. A cabinet or fully selected group also shows overall W/H/D. With the scale gizmo on, click an overall label to type a size. Two selected units lock that pair. Click a clearance label to type a gap; the gizmo's parts move to match. Hidden in Render.
 - **Marquee rectangle** — `border:1px solid #4FA3FF`, `background:rgba(79,163,255,.14)`, `pointer-events:none`, `z-index:6`.
-- **Hint line** — bottom-left, 11px IBM Plex Mono `rgba(26,24,21,.5)`: "Drag to orbit · Shift-drag to box select · G/R/S transform · arrows nudge · H pan · F frame · ⌘D duplicate · ⌘A select all · Del delete".
+- **Hint line** — bottom-left, 11px IBM Plex Mono `rgba(26,24,21,.5)`: "Drag to orbit · Shift-drag to box select · Q/W/E/R tools · arrows nudge · H pan · F frame · ⌘D duplicate · ⌘A select all · Del delete".
 - **Render bar** — bottom-center, Render mode only: `background:rgba(26,24,21,.85)`, `border-radius:12px`, `padding:8px`. Camera preset buttons (3D / Front / Side / Top) at `rgba(255,255,255,.06)`, then a divider, then the `#C68A46` **Export Image** button.
 - **Grid extent** — a typed numeric field in the bottom status bar. It follows the global mm/cm/in preference, accepts 100 mm (10 cm) increments from 1–20 m, and is kept with the other local viewport preferences rather than presented as furniture data.
 
@@ -221,7 +221,7 @@ Selecting a piece or group draws SketchUp-style witnesses to the nearest facing 
 ### Keyboard
 | Key | Action |
 |---|---|
-| `G` / `R` / `S` | Move / Rotate / Scale gizmo |
+| `Q` / `W` / `E` / `R` | Select / Move / Rotate / Scale |
 | Arrow keys | Nudge the move-gizmo selection. Front/Side follow the view; 3D and Top stay on the floor. One display unit per tap, Shift for 100 mm. |
 | `H` | Pan tool |
 | Hold `Space` + left-drag | Temporarily pan; release Space to return to the active tool |
