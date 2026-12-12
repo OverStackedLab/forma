@@ -20,7 +20,7 @@ type the gap. A selected cabinet also shows overall width, height, and depth.
 
 ## Running it
 
-Requires **Node 20.19+ or 22.12+** (Vite 7). An `.nvmrc` is provided — `nvm use`
+Requires **Node 22.12+** (Vite 7 and the Supabase SDK). An `.nvmrc` is provided: `nvm use`
 picks the right version.
 
 ```bash
@@ -66,3 +66,8 @@ Tailwind v4 for styling.
 | [`CHANGELOG.md`](./CHANGELOG.md) | User-facing changes, newest first |
 | [`docs/BUGS.md`](./docs/BUGS.md) | Open and resolved defects (`BUG-###`) |
 | [`docs/IMPROVEMENTS.md`](./docs/IMPROVEMENTS.md) | Non-bug follow-ups (`IMP-###`) |
+
+## Optional cloud saves
+
+Forma can stay entirely local, or you can configure optional sign-in and private
+cloud designs. See [Supabase setup](docs/CLOUD_SAVES.md).

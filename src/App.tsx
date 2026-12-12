@@ -38,7 +38,7 @@ function restoreSession(): void {
   }
   const saved = loadDocument();
   if (saved) {
-    useDocumentStore.getState().hydrate(saved);
+    useDocumentStore.getState().hydrate(saved.doc, { cloudLink: saved.cloudLink });
     // A restored document is the baseline, not an undoable step.
     clearHistory();
   }

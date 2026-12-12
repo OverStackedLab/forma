@@ -116,7 +116,7 @@ Full-bleed WebGL canvas with DOM overlays:
 - **Measure label** — follows the midpoint of the measured segment, `transform:translate(-50%,-130%)`, `background:#1A1815`, `color:#4FA3FF`, IBM Plex Mono 11px, `border:1px solid rgba(79,163,255,.4)`, `border-radius:5px`, `pointer-events:none`. Content: `{n} {unit}`; a diagonal span also shows ΔX / ΔY / ΔZ.
 - **Selection dimensions** — one selected piece or group draws witness lines and a length label in `#4FA3FF` to the nearest facing neighbour in each direction. With the move gizmo on, flush faces and a moving group lining up with another group use `#C68A46`. A cabinet or fully selected group also shows overall W/H/D. With the scale gizmo on, click an overall label to type a size. Two selected units lock that pair. Click a clearance label to type a gap; the gizmo's parts move to match. Hidden in Render.
 - **Marquee rectangle** — `border:1px solid #4FA3FF`, `background:rgba(79,163,255,.14)`, `pointer-events:none`, `z-index:6`.
-- **Hint line** — bottom-left, 11px IBM Plex Mono `rgba(26,24,21,.5)`: "Drag to orbit · Shift-drag to box select · G/R/S transform · arrows nudge · H pan · F frame · ⌘D duplicate · ⌘A select all · Del delete".
+- **Hint line** — bottom-left, 11px IBM Plex Mono `rgba(26,24,21,.5)`: "Drag to orbit · Shift-drag to box select · Q/W/E/R tools · arrows nudge · H pan · F frame · ⌘D duplicate · ⌘A select all · Del delete".
 - **Render bar** — bottom-center, Render mode only: `background:rgba(26,24,21,.85)`, `border-radius:12px`, `padding:8px`. Camera preset buttons (3D / Front / Side / Top) at `rgba(255,255,255,.06)`, then a divider, then the `#C68A46` **Export Image** button.
 - **Grid extent** — a typed numeric field in the bottom status bar. It follows the global mm/cm/in preference, accepts 100 mm (10 cm) increments from 1–20 m, and is kept with the other local viewport preferences rather than presented as furniture data.
 
@@ -125,7 +125,7 @@ Full-bleed WebGL canvas with DOM overlays:
 - Camera: `PerspectiveCamera(35, aspect, 0.1, 50)`, default position `(2.5, 1.5, 2.7)`, target `(0, 0.4, 0)`.
 - Renderer: `antialias:true`, `alpha:true`, `preserveDrawingBuffer:true` (required for PNG export), `shadowMap.enabled`, pixel ratio capped at 2.
 - Lighting: `HemisphereLight(0xfff4e6, 0x3a3229, 1.0)`; key `DirectionalLight(0xfff2df, 2.4)` at `(3, 5, 2.2)` casting shadows with a 1024² map; fill `DirectionalLight(0xdfe8ff, 0.35)` at `(-3, 2, -2)`.
-- User lighting: **Add Light** in Model creates and selects a point light near the camera target. Move it with the normal translation gizmo or enter a position in Properties. Properties also control color, brightness (candela), enabled state, and deletion. User lights supplement the studio rig in Render; their markers are only shown in Model. A design can contain up to 16 lights. Lights are saved with the scene but do not contribute to framing or the cut list.
+- User lighting: **Add Light** in Model creates and selects a point light near the camera target. Move it with the normal translation gizmo or enter a position in Properties. Properties also control color, brightness (candela), enabled state, and deletion. User lights supplement the studio rig in Model and Render; their markers are only shown in Model. A design can contain up to 16 lights. Lights are saved with the scene but do not contribute to framing or the cut list.
 - Ground: 12×12 plane with `ShadowMaterial({opacity:0.24})`, rotated flat, receive-only.
 - Grid: `GridHelper(4, 40, 0x4a4030, 0x6b5f48)`, `transparent`, `opacity:0.65` — 100 mm cells.
 - OrbitControls: damping on at `0.08`, `minDistance:1.2`, `maxDistance:7`, `maxPolarAngle: Math.PI * 0.49` (prevents going under the floor).
@@ -221,7 +221,7 @@ Selecting a piece or group draws SketchUp-style witnesses to the nearest facing 
 ### Keyboard
 | Key | Action |
 |---|---|
-| `G` / `R` / `S` | Move / Rotate / Scale gizmo |
+| `Q` / `W` / `E` / `R` | Select / Move / Rotate / Scale |
 | Arrow keys | Nudge the move-gizmo selection. Front/Side follow the view; 3D and Top stay on the floor. One display unit per tap, Shift for 100 mm. |
 | `H` | Pan tool |
 | Hold `Space` + left-drag | Temporarily pan; release Space to return to the active tool |

@@ -4,8 +4,9 @@ import { toMm } from '@/domain/units';
 import { deleteParts, duplicateSelected, nudgeSelected, selectAll } from '@/store/actions';
 import { deleteSceneLight } from '@/store/sceneLights';
 import { redo, undo } from '@/store/history';
-import { useUiStore, type GizmoMode } from '@/store/uiStore';
+import { useUiStore } from '@/store/uiStore';
 import { viewportApi } from '@/viewport/viewportApi';
+import { transformModeForKey } from './transformTools';
 
 /** True when keystrokes belong to a field rather than the app. */
 function isEditable(target: EventTarget | null): boolean {
@@ -19,15 +20,6 @@ function isEditable(target: EventTarget | null): boolean {
     el.isContentEditable === true
   );
 }
-
-const MODE_KEYS: Record<string, GizmoMode> = {
-  q: 'select',
-  h: 'pan',
-  g: 'translate',
-  m: 'translate',
-  r: 'rotate',
-  s: 'scale',
-};
 
 const FALLBACK_NUDGE_FRAME: NudgeFrame = {
   right: { x: 1, y: 0, z: 0 },
@@ -134,7 +126,7 @@ export function useKeyboardShortcuts(): void {
         return;
       }
 
-      const mode = MODE_KEYS[key];
+      const mode = transformModeForKey(key);
       if (mode) ui.setGizmoMode(mode);
     };
 

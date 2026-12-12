@@ -43,7 +43,7 @@ async function settledDirection(page: Page) {
 
 test('Space drag pans without orbiting, moving the selected part, or leaving Move mode', async ({ page }) => {
   const box = await addPart(page);
-  const move = page.getByRole('button', { name: 'Move (G)' });
+  const move = page.getByRole('button', { name: 'Move (W)' });
   await move.click();
   const xPosition = page.getByRole('spinbutton', { name: 'X Position in centimetres' });
   const position = await xPosition.inputValue();

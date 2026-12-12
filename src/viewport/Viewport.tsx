@@ -392,8 +392,10 @@ export function Viewport() {
     >
       {viewMode !== 'render' && (
         <>
-          <GizmoToolbar onAddLight={viewMode === 'model' ? () => addLightRef.current() : undefined} />
-          <FrameButton />
+          <div className="absolute inset-x-3 top-3 z-5 flex flex-wrap items-start gap-1.5">
+            <GizmoToolbar onAddLight={viewMode === 'model' ? () => addLightRef.current() : undefined} />
+            <FrameButton />
+          </div>
           <MeasureBanner />
           <ViewportHint />
         </>
