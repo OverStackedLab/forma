@@ -39,6 +39,7 @@ export type PanelShape =
   | 'box'
   | 'cylinder'
   | 'bagganas'
+  | 'eneryda-knob'
   | 'eneryda'
   | 'borghamn'
   | 'enhet-leg'

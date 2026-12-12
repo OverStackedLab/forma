@@ -38,6 +38,7 @@ export class GeometryCache {
   private box: TBufferGeometry | null = null;
   private cylinder: TBufferGeometry | null = null;
   private bagganas: TBufferGeometry | null = null;
+  private enerydaKnob: TBufferGeometry | null = null;
   private eneryda: TBufferGeometry | null = null;
   private borghamn: TBufferGeometry | null = null;
   private enhetLeg: TBufferGeometry | null = null;
@@ -89,6 +90,35 @@ export class GeometryCache {
       ], 64);
     }
     return this.bagganas;
+  }
+
+  /**
+   * IKEA ENERYDA knob (803.475.06): traditional mushroom, Ø27 mm head and
+   * 24 mm projection. A thick domed head, short neck and flared foot — not
+   * the flat BAGGANÄS disc, and not the ENERYDA bow pull. Unit space maps
+   * diameter→X/Y and projection→Z, with the mounting face at Z = -0.5.
+   */
+  unitEnerydaKnob(): TBufferGeometry {
+    if (!this.enerydaKnob) {
+      this.enerydaKnob = this.lathe([
+        [0, -0.5],
+        [0.16, -0.5],
+        [0.24, -0.44],
+        [0.31, -0.37],
+        [0.24, -0.28],
+        [0.19, -0.16],
+        [0.2, -0.04],
+        [0.3, 0.06],
+        [0.42, 0.14],
+        [0.5, 0.22],
+        [0.5, 0.32],
+        [0.46, 0.38],
+        [0.38, 0.44],
+        [0.22, 0.48],
+        [0, 0.5],
+      ], 64);
+    }
+    return this.enerydaKnob;
   }
 
   /**
@@ -256,6 +286,7 @@ export class GeometryCache {
 
   forShape(shape: PanelShape): TBufferGeometry {
     if (shape === 'bagganas') return this.unitBagganas();
+    if (shape === 'eneryda-knob') return this.unitEnerydaKnob();
     if (shape === 'eneryda') return this.unitEneryda();
     if (shape === 'borghamn') return this.unitBorghamn();
     if (shape === 'enhet-leg') return this.unitEnhetLeg();
@@ -353,6 +384,8 @@ export class GeometryCache {
     this.cylinder = null;
     this.bagganas?.dispose();
     this.bagganas = null;
+    this.enerydaKnob?.dispose();
+    this.enerydaKnob = null;
     this.eneryda?.dispose();
     this.eneryda = null;
     this.borghamn?.dispose();

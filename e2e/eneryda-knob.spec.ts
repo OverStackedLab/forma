@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-const label = 'BAGGANÄS knob black 21 mm';
+const label = 'ENERYDA knob black 27 mm';
 
-test('the BAGGANÄS knob inserts in black and persists as purchased hardware', async ({ page }) => {
+test('the ENERYDA knob inserts in black and persists as purchased hardware', async ({ page }) => {
   await page.addInitScript(() => { Reflect.deleteProperty(window, 'showSaveFilePicker'); });
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
@@ -12,6 +12,7 @@ test('the BAGGANÄS knob inserts in black and persists as purchased hardware', a
     useDocumentStore.setState({ defaultHardwareFinishId: 'brushed-brass' });
   });
   await page.getByRole('tab', { name: 'Library' }).click();
+  await expect(page.getByRole('button', { name: /BAGGANÄS/ })).toHaveCount(0);
   await page.getByRole('button', { name: new RegExp(label) }).click();
   await page.getByRole('tab', { name: 'Assembly' }).click();
   await expect(page.getByRole('treeitem', { name: new RegExp(label) })).toHaveCount(1);
@@ -35,7 +36,7 @@ test('the BAGGANÄS knob inserts in black and persists as purchased hardware', a
     return { part, override: state.overrides[part.id], defaultFinish: state.defaultHardwareFinishId };
   });
   expect(restored.part).toMatchObject({
-    label, w: 21, h: 21, d: 24, shape: 'bagganas', category: 'hardware', presetId: 'bagganas',
+    label, w: 27, h: 27, d: 24, shape: 'eneryda-knob', category: 'hardware', presetId: 'eneryda-knob',
   });
   expect(restored.defaultFinish).toBe('brushed-brass');
   expect(restored.override).toMatchObject({ material: 'metal', color: 'matte-black' });
@@ -51,7 +52,7 @@ test('placing the knob on a vertical front uses its 24 mm projection', async ({ 
     const storePath = '/src/store/documentStore.ts';
     const { addCustomPanel } = await import(actionsPath);
     const { useDocumentStore } = await import(storePath);
-    addCustomPanel('bagganas', { point: { x: 0.4, y: 0.8, z: 0.3 }, normal: { x: 0, y: 0, z: 1 } });
+    addCustomPanel('eneryda-knob', { point: { x: 0.4, y: 0.8, z: 0.3 }, normal: { x: 0, y: 0, z: 1 } });
     const state = useDocumentStore.getState();
     return state.transforms[state.customParts[0].id].position;
   });
