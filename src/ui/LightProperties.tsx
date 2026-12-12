@@ -56,7 +56,7 @@ export function LightProperties({ light }: { light: SceneLight }) {
           }}
         />
       ))}
-      <p className="text-[11px] text-ink/50">Switch to Render to preview the lighting.</p>
+      <p className="text-[11px] text-ink/50">The edit marker is hidden in Render.</p>
       <Button variant="danger" onClick={() => deleteSceneLight(light.id)}>Delete light</Button>
     </section>
   );

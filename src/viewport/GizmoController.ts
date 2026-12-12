@@ -71,6 +71,7 @@ export class GizmoController {
   private snapEnabled = false;
   private shiftHeld = false;
   private dragStart: Record<string, Transform> | null = null;
+  private readonly labelSize = new THREE.Vector2();
 
   constructor(
     private readonly scene: SceneManager,
@@ -83,9 +84,8 @@ export class GizmoController {
     scene.scene.add(this.controls.getHelper());
     scene.scene.add(this.pivot);
     this.axisLabels = new GizmoAxisLabels(this.controls);
-    const size = new THREE.Vector2();
     this.unsubscribeLabels = scene.onAfterRender(() => {
-      this.axisLabels.update(scene.camera, scene.renderer.getSize(size));
+      this.axisLabels.update(scene.camera, scene.renderer.getSize(this.labelSize));
     });
 
     this.controls.addEventListener('dragging-changed', (e) => {
@@ -146,6 +146,7 @@ export class GizmoController {
       this.controls.detach();
       this.pivotAttached = false;
       this.guide.clear();
+      this.refreshAxisLabels();
       return;
     }
 
@@ -155,10 +156,26 @@ export class GizmoController {
       const root = light?.root ?? this.builder.getRoot(ids[0]!);
       if (root) this.controls.attach(root);
       this.pivotAttached = false;
+      this.refreshAxisLabels();
       return;
     }
 
     this.attachPivot(ids);
+    this.refreshAxisLabels();
+  }
+
+  /**
+   * Place the axis labels on the attached object immediately. The overlay
+   * otherwise waits for the next WebGL frame, and the first frame that shows
+   * a point light can stall on shader compile — long enough for a drag to
+   * start where the previous gizmo was.
+   */
+  private refreshAxisLabels(): void {
+    if (this.dragging) return;
+    this.scene.renderer.getSize(this.labelSize);
+    if (this.labelSize.x < 1 || this.labelSize.y < 1) return;
+    this.controls.getHelper().updateMatrixWorld(true);
+    this.axisLabels.update(this.scene.camera, this.labelSize);
   }
 
   /**

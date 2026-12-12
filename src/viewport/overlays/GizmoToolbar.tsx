@@ -25,7 +25,7 @@ export function GizmoToolbar({ onAddLight }: { onAddLight?: () => void }) {
   const toggleSnap = useUiStore((s) => s.toggleSnap);
 
   return (
-    <div className="absolute top-3 left-3 z-5 flex items-center gap-1.5">
+    <div className="flex min-w-48 max-w-full flex-1 flex-wrap items-center gap-1.5">
       {MODES.map(({ mode, icon, label, key }) => (
         <button
           key={mode}

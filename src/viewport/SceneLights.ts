@@ -52,7 +52,7 @@ export class SceneLights {
       node.root.position.fromArray(light.position);
       node.marker.material = light.id === selected ? this.selected : this.ordinary;
       node.marker.visible = mode === 'model';
-      node.light.visible = mode === 'render' && light.enabled && light.intensity > 0;
+      node.light.visible = light.enabled && light.intensity > 0;
       node.light.intensity = light.intensity;
       node.light.color.set(light.color);
     }

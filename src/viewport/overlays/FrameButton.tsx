@@ -15,7 +15,7 @@ const buttonClass =
 export function FrameButton() {
   const selectedPartIds = useUiStore((s) => s.selectedPartIds);
   return (
-    <div className="absolute top-3 right-3 z-5 flex items-center gap-1.5">
+    <div className="ml-auto flex shrink-0 items-center gap-1.5">
       {VIEWS.map((view) => (
         <button
           key={view.id}
