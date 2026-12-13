@@ -26,18 +26,15 @@ async function signIn(page: Page) {
   await expect(page.getByRole('button', { name: 'Save a new cloud copy', exact: true })).toBeVisible();
 }
 
-async function reopenCloud(page: Page, title: string) {
-  await page.getByRole('button', { name: title, exact: true }).click();
-  await page.getByRole('button', { name: 'Open cloud design', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'from the cloud' })).toBeVisible();
-}
-
 test('cloud saves survive refresh, reopen in another session, and reject stale and failed writes', async ({ browser }) => {
+  const olderUrl = process.env.FORMA_LEGACY_CLOUD_READER_URL;
+  if (olderUrl) test.setTimeout(120_000);
   const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
   let row: { id: string; title: string; revision: number; updated_at: string; snapshot: unknown } | undefined;
   let writes = 0;
   let inserts = 0;
   let offline = false;
+  let incompatible = false;
   try {
     for (const context of contexts) await context.route('https://forma-mock.supabase.test/**', async (route) => {
       const request = route.request();
@@ -53,7 +50,10 @@ test('cloud saves survive refresh, reopen in another session, and reject stale a
       if (path === '/auth/v1/token') return respond(session);
       if (path === '/auth/v1/logout') return route.fulfill({ status: 204, headers });
       if (path === '/rest/v1/cloud_designs' && method === 'GET') {
-        return respond(request.url().includes('id=eq.') ? row : row ? [row] : []);
+        if (request.url().includes('id=eq.')) {
+          return respond(incompatible ? { ...row, snapshot: { schemaVersion: 7, doc: { customParts: [] } } } : row);
+        }
+        return respond(row ? [row] : []);
       }
       if (offline) return route.abort('failed');
       if (path === '/rest/v1/cloud_designs' && method === 'POST') {
@@ -76,16 +76,47 @@ test('cloud saves survive refresh, reopen in another session, and reject stale a
     const [first, second] = await Promise.all(contexts.map((context) => context.newPage()));
     await first.goto('/');
     await first.getByRole('tab', { name: 'Library' }).click();
-    await first.getByRole('button', { name: /KARLBY walnut veneer/ }).click();
+    await first.getByRole('button', { name: /VATTUDALEN sink · left/ }).click();
+    await first.getByRole('button', { name: 'Save Version', exact: true }).click();
     await signIn(first);
     expect(writes).toBe(0);
     await first.getByRole('button', { name: 'Save a new cloud copy', exact: true }).click();
     await expect(first.getByRole('status').filter({ hasText: 'Saved Untitled Design' })).toBeVisible();
     expect(writes).toBe(1);
+    const sink = { shape: 'vattudalen', presetId: 'vattudalen-left' };
+    expect(row?.snapshot).toMatchObject({
+      schemaVersion: 6, doc: { customParts: [sink], versions: [{ doc: { customParts: [sink] } }] },
+    });
+
+    // Optional independent pre-v6 cloud-enabled build, configured with the same mock URL.
+    if (olderUrl) {
+      const older = await second.context().newPage();
+      await older.goto(olderUrl);
+      await older.getByRole('tab', { name: 'Library' }).click();
+      await older.getByRole('button', { name: /KARLBY walnut veneer/ }).click();
+      await signIn(older);
+      await older.getByRole('button', { name: 'Untitled Design', exact: true }).click();
+      await older.getByRole('button', { name: 'Open cloud design', exact: true }).click();
+      await expect(older.getByRole('status').filter({ hasText: 'local draft was not changed' })).toBeVisible();
+      await expect(older.getByRole('button', { name: 'Update cloud design', exact: true })).toHaveCount(0);
+      await older.getByRole('button', { name: 'Close', exact: true }).click();
+      await older.getByRole('tab', { name: 'Assembly' }).click();
+      await expect(older.getByRole('treeitem', { name: /KARLBY walnut veneer/ })).toBeVisible();
+      expect(writes).toBe(1);
+      await older.close();
+    }
 
     await second.goto('/');
     await signIn(second);
-    await reopenCloud(second, 'Untitled Design');
+    incompatible = true;
+    await second.getByRole('button', { name: 'Untitled Design', exact: true }).click();
+    await second.getByRole('button', { name: 'Open cloud design', exact: true }).click();
+    await expect(second.getByRole('status').filter({ hasText: 'local draft was not changed' })).toBeVisible();
+    await expect(second.getByRole('button', { name: 'Update cloud design', exact: true })).toHaveCount(0);
+    expect(writes).toBe(1);
+    incompatible = false;
+    await second.getByRole('button', { name: 'Open cloud design', exact: true }).click();
+    await expect(second.getByRole('status').filter({ hasText: 'from the cloud' })).toBeVisible();
     await second.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(second.getByText('1 part', { exact: false }).first()).toBeVisible();
     await second.getByRole('button', { name: 'Cloud', exact: true }).click();
@@ -143,7 +174,7 @@ test('a signed-out editor still autosaves and exports without talking to Supabas
   await page.getByRole('tab', { name: 'Library' }).click();
   await page.getByRole('button', { name: /KARLBY walnut veneer/ }).click();
   await expect.poll(() => page.evaluate(() => {
-    const doc = JSON.parse(localStorage.getItem('forma:doc') ?? '{}').doc;
+    const doc = JSON.parse(localStorage.getItem('forma:doc:v6') ?? '{}').doc;
     return doc?.customParts?.length ?? 0;
   })).toBe(1);
   await page.reload();
