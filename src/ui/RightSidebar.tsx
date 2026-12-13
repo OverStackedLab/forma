@@ -7,6 +7,7 @@ import {
   findFinish,
   finishForAppearance,
   isRoundHardwareShape,
+  isReferenceShape,
   isLegHardwareShape,
   resolveAppearance,
 } from '@/domain/catalog';
@@ -15,8 +16,9 @@ import { WALNUT_GRAIN_URL } from '@/domain/walnutGrain';
 import { cabinetContainingSelection, groupMatching, selectionPositionMetres, selectionUnits } from '@/domain/parts';
 import { restorableCabinetGroup } from '@/domain/restoreCabinet';
 import { eulerDegreesToQuaternion, quaternionToEulerDegrees, type EulerDegrees } from '@/domain/rotation';
-import type { CabinetConfig, Transform } from '@/domain/types';
-import { convertedValue, convertRange, toMm, DISPLAY_UNIT_NAMES, type DisplayUnit } from '@/domain/units';
+import { clampPipeWallMm, maxPipeWallMm, MIN_PIPE_WALL_MM } from '@/domain/pipe';
+import type { CabinetConfig, PartSpec, Transform } from '@/domain/types';
+import { convertedValue, convertRange, fromMm, toMm, DISPLAY_UNIT_NAMES, type DisplayUnit } from '@/domain/units';
 import { dividerPositions, shelfPositions } from '@/domain/cabinets';
 import { DRAWER_DIM_LIMITS } from '@/domain/drawers';
 import {
@@ -42,6 +44,7 @@ import {
   setCustomPartDim,
   setDrawerDim,
   setHardwareDiameter,
+  setPipeWall,
   setSelectionPositionAxis,
   setSelectionRotationAxis,
   setSelectionSizeAxis,
@@ -342,9 +345,33 @@ function RotationFields({ partId }: { partId: string }) {
   );
 }
 
+function PipeDimensions({ spec, length, unit }: { spec: PartSpec; length: number; unit: DisplayUnit }) {
+  const diameter = spec.size.x;
+  const wall = clampPipeWallMm(diameter, spec.wallMm);
+  const diameterRange = convertRange({ ...CUSTOM_PANEL_LIMITS.w, min: Math.max(CUSTOM_PANEL_LIMITS.w.min, wall * 2 + 1) }, unit);
+  const lengthRange = convertRange(CUSTOM_PANEL_LIMITS.d, unit);
+  const wallRange = convertRange({ min: MIN_PIPE_WALL_MM, max: maxPipeWallMm(diameter), step: 0.1 }, unit);
+  // Pipe profile values describe its nominal circular cross-section, before gizmo scaling.
+  const precise = (mm: number) => Number(fromMm(mm, unit).toFixed(4));
+  return (
+    <>
+      <SliderField label="Outside Diameter" value={precise(diameter)} {...diameterRange}
+        unit={unit} unitName={DISPLAY_UNIT_NAMES[unit]}
+        onChange={(value) => setCustomPartDim(spec.id, 'w', toMm(value, unit))} />
+      <SliderField label="Length" value={convertedValue(length, unit)} {...lengthRange}
+        unit={unit} unitName={DISPLAY_UNIT_NAMES[unit]}
+        onChange={(value) => setCustomPartDim(spec.id, 'd', toMm(value, unit))} />
+      <SliderField label="Wall Thickness" value={precise(wall)} {...wallRange}
+        unit={unit} unitName={DISPLAY_UNIT_NAMES[unit]}
+        onChange={(value) => setPipeWall(spec.id, toMm(value, unit))} />
+    </>
+  );
+}
+
 function ManufacturingFields({ partId }: { partId: string }) {
   const part = useDocumentStore((state) => state.customParts.find((candidate) => candidate.id === partId));
   if (!part) return null;
+  if (isReferenceShape(part)) return null;
   if (part.category === 'hardware') {
     return (
       <>
@@ -771,7 +798,9 @@ function PropertiesTab() {
               cabinet. Use Cabinet Width / Height / Depth above to resize the whole unit.
             </p>
           )}
-          {selection.spec.category === 'hardware' ? (
+          {selection.spec.shape === 'pipe' ? (
+            <PipeDimensions spec={selection.spec} length={selection.size.d} unit={unit} />
+          ) : selection.spec.category === 'hardware' ? (
             isLegHardwareShape(selection.spec.shape) ? (
               <>
                 <SliderField

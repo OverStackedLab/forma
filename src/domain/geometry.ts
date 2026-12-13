@@ -27,6 +27,8 @@ type TMaterial = import('three').MeshStandardMaterial;
 type TTexture = import('three').Texture;
 
 /** Millimetres to three.js world units (metres). */
+import { clampPipeWallMm } from './pipe';
+
 const MM = 1 / 1000;
 
 /**
@@ -507,8 +509,9 @@ export type PartNode = {
   root: TObject3D;
   /** The mesh a selection halo attaches to. */
   highlightTarget: TMesh;
-  /** Resizes in place — no allocation. */
   update(spec: PartSpec): void;
+  /** Optional cleanup for a node's private geometry; shared geometry stays in the cache. */
+  dispose?(): void;
   setMaterial(material: TMaterial): void;
 };
 
@@ -519,6 +522,7 @@ export function createPartNode(
   spec: PartSpec,
   material: TMaterial,
 ): PartNode {
+  if (spec.shape === 'pipe') return createPipeNode(THREE, spec, material);
   if (spec.shape === 'glass-door' || spec.shape === 'bodbyn-glass' || spec.shape === 'bodbyn-muntin-glass' || spec.shape === 'bodbyn-eight-pane-glass') {
     return createGlassDoorNode(THREE, geometries, materials, spec, material);
   }
@@ -554,6 +558,43 @@ export function createPartNode(
     setMaterial(m) {
       mesh.material = m;
     },
+  };
+  node.update(spec);
+  return node;
+}
+
+function createPipeNode(THREE: ThreeModule, spec: PartSpec, material: TMaterial): PartNode {
+  function makeGeometry(ratio: number) {
+    const inner = 0.5 - ratio;
+    // Closed annular profile: outer wall, rim, inner wall, rim. No disk caps.
+    const profile = [
+      [0.5, -0.5], [0.5, 0.5], [inner, 0.5], [inner, -0.5], [0.5, -0.5],
+    ].map(([r, z]) => new THREE.Vector2(r, z));
+    return new THREE.LatheGeometry(profile, 48).rotateX(Math.PI / 2);
+  }
+
+  let ratio = clampPipeWallMm(spec.size.x, spec.wallMm) / spec.size.x;
+  const mesh = new THREE.Mesh(makeGeometry(ratio), material);
+  const root = new THREE.Group();
+  root.name = spec.id;
+  root.userData.partId = mesh.userData.partId = spec.id;
+  mesh.castShadow = mesh.receiveShadow = true;
+  root.add(mesh);
+  const node: PartNode = {
+    id: spec.id,
+    root,
+    highlightTarget: mesh,
+    update(next) {
+      const nextRatio = clampPipeWallMm(next.size.x, next.wallMm) / next.size.x;
+      if (nextRatio !== ratio) {
+        mesh.geometry.dispose();
+        mesh.geometry = makeGeometry(nextRatio);
+        ratio = nextRatio;
+      }
+      mesh.scale.set(next.size.x * MM, next.size.y * MM, next.size.z * MM);
+    },
+    setMaterial(m) { mesh.material = m; },
+    dispose() { mesh.geometry.dispose(); },
   };
   node.update(spec);
   return node;
