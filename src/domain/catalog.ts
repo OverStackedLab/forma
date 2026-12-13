@@ -10,6 +10,7 @@ import type {
   MaterialId,
   PanelPreset,
 } from './types';
+import { DEFAULT_PIPE_WALL_MM } from './pipe';
 
 /** The wood species a part is milled from. Its own color/roughness shows through when the color is 'natural'. */
 export const MATERIALS: readonly Material[] = [
@@ -89,7 +90,39 @@ function countertopPreset(
   };
 }
 
+export const BASIC_SHAPE_PRESETS = [
+  {
+    id: 'basic-panel', label: 'Panel', w: 600, h: 400, d: 18,
+    shape: 'box', category: 'panel', icon: 'panel_flat',
+    description: '600×400×18 mm', thicknessAxis: 'd', grainAxis: 'w',
+    edgeBanding: [], defaultQuaternion: [0, 0, 0, 1],
+  },
+  {
+    id: 'basic-pipe', label: 'Pipe', w: 32, h: 32, d: 300,
+    shape: 'pipe', category: 'panel', icon: 'panel_leg',
+    description: 'Outside Ø32×300 mm · 2 mm wall',
+    thicknessAxis: null, grainAxis: null, edgeBanding: [],
+    defaultQuaternion: [0, 0, 0, 1], wallMm: DEFAULT_PIPE_WALL_MM,
+  },
+  {
+    id: 'basic-cube', label: 'Cube', w: 100, h: 100, d: 100,
+    shape: 'box', category: 'panel', icon: 'cabinet',
+    description: '100×100×100 mm', thicknessAxis: null, grainAxis: null,
+    edgeBanding: [], defaultQuaternion: [0, 0, 0, 1],
+  },
+] satisfies readonly PanelPreset[];
+
+export function isBasicShapePreset(preset: PanelPreset): boolean {
+  return BASIC_SHAPE_PRESETS.some(({ id }) => id === preset.id);
+}
+
+/** A reference block or tube is not a sheet-goods cut or a catalog purchase. */
+export function isReferenceShape(part: { shape: string; presetId?: string }): boolean {
+  return part.shape === 'pipe' || part.presetId === 'basic-cube';
+}
+
 export const PANEL_PRESETS: readonly PanelPreset[] = [
+  ...BASIC_SHAPE_PRESETS,
   {
     // IKEA Spain 402.054.91: sold as 60×100 cm; use the measured front size.
     id: 'bodbyn-door-600-1000',

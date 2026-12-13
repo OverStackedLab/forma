@@ -1,3 +1,4 @@
+import { clampPipeWallMm } from '@/domain/pipe';
 import { DISPLAY_UNITS, type DisplayUnit } from '@/domain/units';
 import { isGridSizeM, type GridSizeM } from '@/domain/workspace';
 import { isLeftSidebarWidth } from '@/ui/sidebarWidth';
@@ -10,6 +11,7 @@ import {
   isColorId,
   isHardwareFinishId,
   isMaterialId,
+  isReferenceShape,
   PANEL_PRESETS,
   resolveCabinetPresetId,
 } from '@/domain/catalog';
@@ -197,6 +199,7 @@ function normalizePart(value: unknown): CustomPart | null {
   if (
     part.shape !== 'box'
     && part.shape !== 'cylinder'
+    && part.shape !== 'pipe'
     && part.shape !== 'bagganas'
     && part.shape !== 'eneryda-knob'
     && part.shape !== 'eneryda'
@@ -234,7 +237,8 @@ function normalizePart(value: unknown): CustomPart | null {
     part.category === 'panel' || part.category === 'front' || part.category === 'hardware'
       ? part.category
       : preset?.category ?? (shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg' ? 'hardware' : 'panel');
-  const grainAxis =
+  const reference = isReferenceShape({ shape, presetId: explicitPreset?.id });
+  const grainAxis = reference ? null :
     part.grainAxis === 'w' || part.grainAxis === 'h' || part.grainAxis === 'd'
       ? part.grainAxis
       : category === 'hardware'
@@ -252,10 +256,11 @@ function normalizePart(value: unknown): CustomPart | null {
     presetId: explicitPreset?.id,
     bomLabel: typeof part.bomLabel === 'string' && part.bomLabel.trim() ? part.bomLabel : undefined,
     w,
-    h,
+    h: shape === 'pipe' ? w : h,
     d,
     shape,
-    thicknessAxis: category === 'hardware' || shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg'
+    ...(shape === 'pipe' ? { wallMm: clampPipeWallMm(w, part.wallMm) } : {}),
+    thicknessAxis: reference || category === 'hardware' || shape === 'cylinder' || shape === 'bagganas' || shape === 'eneryda-knob' || shape === 'eneryda' || shape === 'borghamn' || shape === 'enhet-leg'
       ? null
       : validAxis ? thicknessAxis as DimensionAxis : undefined,
     grainAxis,

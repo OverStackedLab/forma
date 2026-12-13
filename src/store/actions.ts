@@ -40,6 +40,7 @@ import {
   isLegHardwareShape,
   PANEL_PRESETS,
 } from '@/domain/catalog';
+import { clampPipeWallMm, DEFAULT_PIPE_WALL_MM } from '@/domain/pipe';
 import { framedFrontSize, isFramedFrontShape } from '@/domain/glassDoor';
 import { overallSizeEdit } from '@/viewport/clearance';
 import {
@@ -201,6 +202,7 @@ export function addCustomPanel(presetId: string, placement?: DropPlacement): voi
           h: preset.h,
           d: preset.d,
           shape: preset.shape,
+          ...(preset.shape === 'pipe' ? { wallMm: preset.wallMm } : {}),
           category: preset.category,
           presetId: preset.id,
           thicknessAxis: preset.thicknessAxis,
@@ -501,7 +503,7 @@ function commitPartDimensions(
   const keys = (['w', 'h', 'd'] as const).flatMap((key) => {
     const value = updates[key];
     if (value === undefined || !Number.isFinite(value) || value <= 0) return [];
-    if (key !== edited && value === current[key]) return [];
+    if (key !== edited && value === current[key] && current.shape !== 'pipe') return [];
     return [{ key, value }];
   });
   if (!keys.length) return;
@@ -517,6 +519,9 @@ function commitPartDimensions(
         nextPart = applied.part;
         nextTransform = applied.transform;
       }
+      if (nextPart.shape === 'pipe') {
+        nextPart = { ...nextPart, wallMm: clampPipeWallMm(nextPart.w, part.wallMm) };
+      }
       const transforms = nextTransform ? { ...state.transforms, [id]: nextTransform } : state.transforms;
       return {
         customParts: state.customParts.map((candidate) => (candidate.id === id ? nextPart : candidate)),
@@ -531,11 +536,28 @@ function commitPartDimensions(
 export function setCustomPartDim(id: string, key: 'w' | 'h' | 'd', value: number): void {
   if (!Number.isFinite(value) || value <= 0) return;
   const part = doc().customParts.find((candidate) => candidate.id === id);
+  if (part?.shape === 'pipe' && key !== 'd') {
+    // Resize both radial axes together and keep the chosen wall when it fits.
+    const min = Math.max(CUSTOM_PANEL_LIMITS.w.min, (part.wallMm ?? DEFAULT_PIPE_WALL_MM) * 2 + 1);
+    const diameter = Math.max(min, value);
+    commitPartDimensions(id, { w: diameter, h: diameter }, key);
+    return;
+  }
   if (part && isFramedFrontShape(part.shape)) {
     commitPartDimensions(id, framedFrontSize({ w: part.w, h: part.h, d: part.d }, key, value), key);
     return;
   }
   commitPartDimensions(id, { [key]: value }, key);
+}
+
+export function setPipeWall(id: string, value: number): void {
+  const part = doc().customParts.find((candidate) => candidate.id === id);
+  if (part?.shape !== 'pipe' || !Number.isFinite(value) || value <= 0) return;
+  const wallMm = clampPipeWallMm(part.w, value);
+  if (part.wallMm === wallMm) return;
+  commit(() => useDocumentStore.setState((state) => ({
+    customParts: state.customParts.map((candidate) => candidate.id === id ? { ...candidate, wallMm } : candidate),
+  })));
 }
 
 /** Keeps round hardware circular while exposing one Diameter control. */

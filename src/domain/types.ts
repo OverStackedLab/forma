@@ -38,6 +38,7 @@ export type CabinetPresetId = string;
 export type PanelShape =
   | 'box'
   | 'cylinder'
+  | 'pipe'
   | 'bagganas'
   | 'eneryda-knob'
   | 'eneryda'
@@ -88,6 +89,8 @@ export type PanelPreset = {
   d: number;
   icon: string;
   shape: PanelShape;
+  /** Nominal radial wall thickness, used only for pipes. */
+  wallMm?: number;
   category: PartCategory;
   description: string;
   /** World dimension that represents sheet thickness; null for purchased hardware. */
@@ -156,6 +159,8 @@ export type CustomPart = {
   h: number;
   d: number;
   shape: PanelShape;
+  /** Nominal radial wall thickness, used only for pipes. */
+  wallMm?: number;
   category: PartCategory;
   presetId?: PanelPresetId;
   /** Optional display label used to combine matching cut-list rows. */
@@ -192,6 +197,8 @@ export type PartSpec = {
   /** Millimetres — the panel's own nominal size, before any gizmo scale. */
   size: Vec3Mm;
   shape: PanelShape;
+  /** Nominal radial wall thickness, used only for pipes. */
+  wallMm?: number;
   category: PartCategory;
 };
 

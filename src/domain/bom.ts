@@ -1,4 +1,4 @@
-import { findFinish, finishForAppearance, SHEET } from './catalog';
+import { findFinish, finishForAppearance, isReferenceShape, SHEET } from './catalog';
 import type {
   Bom,
   BomRow,
@@ -98,7 +98,7 @@ function groupRows(rows: BomRow[]): BomRow[] {
  */
 export function computeBOM(input: BomInput): Bom {
   const hardwareDefault = findFinish(input.defaultHardwareFinishId);
-  const rawRows: BomRow[] = input.customParts.map((part) => {
+  const rawRows: BomRow[] = input.customParts.filter((part) => !isReferenceShape(part)).map((part) => {
     const override = input.overrides[part.id];
     const baseMaterial = part.category === 'hardware'
       ? hardwareDefault.materialId

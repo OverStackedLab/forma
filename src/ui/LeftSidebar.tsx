@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { CABINET_PRESETS, isAppliancePreset, PANEL_PRESETS } from '@/domain/catalog';
+import { BASIC_SHAPE_PRESETS, CABINET_PRESETS, isAppliancePreset, isBasicShapePreset, PANEL_PRESETS } from '@/domain/catalog';
 import { DRAWER_PRESETS } from '@/domain/drawers';
 import { groupInclusion } from '@/domain/parts';
 import type { Group, PanelPreset, PartSpec } from '@/domain/types';
@@ -498,7 +498,7 @@ function LibraryPanel() {
     preset.id.startsWith('countertop-'),
   );
   const panels = PANEL_PRESETS.filter(
-    (preset) => preset.category === 'panel' && !preset.id.startsWith('countertop-'),
+    (preset) => preset.category === 'panel' && !preset.id.startsWith('countertop-') && !isBasicShapePreset(preset),
   );
   const fronts = PANEL_PRESETS.filter(
     (preset) => preset.category === 'front' && preset.id !== 'door',
@@ -574,6 +574,7 @@ function LibraryPanel() {
         </div>
       )}
 
+      <LibrarySection title="Basic Shapes" presets={BASIC_SHAPE_PRESETS} />
       {countertops.length > 0 && (
         <LibrarySection title="Countertops" presets={countertops} />
       )}
