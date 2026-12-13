@@ -203,6 +203,20 @@ export const PANEL_PRESETS: readonly PanelPreset[] = [
     defaultQuaternion: [0, 0, 0, 1],
     finishId: 'matte-black',
   },
+  ...(['right', 'left'] as const).map((side): PanelPreset => ({
+    id: `vattudalen-${side}`,
+    label: `VATTUDALEN sink · ${side} drainboard`,
+    w: 690, h: 180, d: 470,
+    icon: 'appliance_hob',
+    shape: 'vattudalen',
+    category: 'hardware',
+    description: '690×470 mm · 330×400×180 mm bowl · stainless steel',
+    thicknessAxis: null,
+    grainAxis: null,
+    edgeBanding: [],
+    defaultQuaternion: side === 'right' ? [0, 0, 0, 1] : [0, 1, 0, 0],
+    finishId: 'brushed-steel',
+  })),
   {
     // IKEA MATMÄSSIG 104.670.93: 59 cm induction hob, 56×49 cm worktop cutout.
     id: 'matmassig-590',
@@ -419,6 +433,7 @@ export function isHardwareFinishId(id: string): id is HardwareFinishId {
 export function isAppliancePreset(preset: PanelPreset): boolean {
   return (
     preset.shape === 'fridge'
+    || preset.shape === 'vattudalen'
     || preset.shape === 'hob'
     || preset.shape === 'dishwasher'
     || preset.shape === 'oven'

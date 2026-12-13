@@ -211,6 +211,7 @@ function normalizePart(value: unknown): CustomPart | null {
     && part.shape !== 'bodbyn-muntin-glass'
     && part.shape !== 'bodbyn-eight-pane-glass'
     && part.shape !== 'fridge'
+    && part.shape !== 'vattudalen'
     && part.shape !== 'hob'
     && part.shape !== 'dishwasher'
     && part.shape !== 'oven'
