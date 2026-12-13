@@ -12,3 +12,12 @@ export function clampPipeWallMm(diameterMm: number, wallMm: unknown): number {
     : DEFAULT_PIPE_WALL_MM;
   return Math.min(maxPipeWallMm(diameterMm), Math.max(MIN_PIPE_WALL_MM, wall));
 }
+
+/** The gizmo reports scale in the part's local axes, including after pivot decomposition. */
+export function pipeRadialScale(startX: number, startY: number, x: number, y: number): number | undefined {
+  const changeX = Math.abs(Math.abs(x) / startX - 1);
+  const changeY = Math.abs(Math.abs(y) / startY - 1);
+  // An axial gesture must leave even an older elliptical cross-section alone.
+  if (Math.max(changeX, changeY) < 1e-8) return undefined;
+  return Math.abs(changeX >= changeY ? x : y);
+}

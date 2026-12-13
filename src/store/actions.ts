@@ -40,7 +40,7 @@ import {
   isLegHardwareShape,
   PANEL_PRESETS,
 } from '@/domain/catalog';
-import { clampPipeWallMm, DEFAULT_PIPE_WALL_MM } from '@/domain/pipe';
+import { clampPipeWallMm } from '@/domain/pipe';
 import { framedFrontSize, isFramedFrontShape } from '@/domain/glassDoor';
 import { overallSizeEdit } from '@/viewport/clearance';
 import {
@@ -519,8 +519,9 @@ function commitPartDimensions(
         nextPart = applied.part;
         nextTransform = applied.transform;
       }
-      if (nextPart.shape === 'pipe') {
-        nextPart = { ...nextPart, wallMm: clampPipeWallMm(nextPart.w, part.wallMm) };
+      if (nextPart.shape === 'pipe' && (updates.w !== undefined || updates.h !== undefined)) {
+        const wall = clampPipeWallMm(part.w, part.wallMm) * (state.transforms[id]?.scale[0] ?? 1);
+        nextPart = { ...nextPart, wallMm: clampPipeWallMm(nextPart.w, wall) };
       }
       const transforms = nextTransform ? { ...state.transforms, [id]: nextTransform } : state.transforms;
       return {
@@ -538,7 +539,8 @@ export function setCustomPartDim(id: string, key: 'w' | 'h' | 'd', value: number
   const part = doc().customParts.find((candidate) => candidate.id === id);
   if (part?.shape === 'pipe' && key !== 'd') {
     // Resize both radial axes together and keep the chosen wall when it fits.
-    const min = Math.max(CUSTOM_PANEL_LIMITS.w.min, (part.wallMm ?? DEFAULT_PIPE_WALL_MM) * 2 + 1);
+    const wall = clampPipeWallMm(part.w, part.wallMm) * (doc().transforms[id]?.scale[0] ?? 1);
+    const min = Math.max(CUSTOM_PANEL_LIMITS.w.min, wall * 2 + 1);
     const diameter = Math.max(min, value);
     commitPartDimensions(id, { w: diameter, h: diameter }, key);
     return;
@@ -553,7 +555,8 @@ export function setCustomPartDim(id: string, key: 'w' | 'h' | 'd', value: number
 export function setPipeWall(id: string, value: number): void {
   const part = doc().customParts.find((candidate) => candidate.id === id);
   if (part?.shape !== 'pipe' || !Number.isFinite(value) || value <= 0) return;
-  const wallMm = clampPipeWallMm(part.w, value);
+  const radialScale = doc().transforms[id]?.scale[0] ?? 1;
+  const wallMm = clampPipeWallMm(part.w, value / radialScale);
   if (part.wallMm === wallMm) return;
   commit(() => useDocumentStore.setState((state) => ({
     customParts: state.customParts.map((candidate) => candidate.id === id ? { ...candidate, wallMm } : candidate),

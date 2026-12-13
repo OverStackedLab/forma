@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pipeRadialScale } from '@/domain/pipe';
 import type { Transform } from '@/domain/types';
 import { combinedWorldBounds } from './bounds';
 import type { ModelBuilder } from './ModelBuilder';
@@ -58,7 +59,12 @@ export function computeGroupResizeTransforms(
     const local = root.parent
       ? new THREE.Matrix4().copy(root.parent.matrixWorld).invert().multiply(world)
       : world;
+    const { x, y } = root.scale;
     local.decompose(root.position, root.quaternion, root.scale);
+    if (root.userData.partShape === 'pipe') {
+      const radial = pipeRadialScale(x, y, root.scale.x, root.scale.y);
+      if (radial !== undefined) root.scale.x = root.scale.y = radial;
+    }
     root.updateMatrixWorld(true);
     next[id] = {
       position: root.position.toArray() as Transform['position'],
