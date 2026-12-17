@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultDocument } from './documentStore';
-import { loadFormaText, migrate, normalize, SCHEMA_VERSION } from './persistence';
+import { documentEnvelope, loadFormaText, migrate, normalize, SCHEMA_VERSION } from './persistence';
 
 describe('saved knobs', () => {
   it('keeps a BAGGANÄS knob when a file is reopened', () => {
@@ -131,5 +131,48 @@ describe('design notes persistence', () => {
     });
     expect(doc.versions[0]).not.toHaveProperty('notes');
     expect(doc.versions[1]?.notes).toBe('walnut');
+  });
+});
+
+describe('file format compatibility', () => {
+  const legacy = createDefaultDocument();
+  const version = { id: 'v1', label: 'First', createdAt: 1, doc: legacy };
+  const design = { ...legacy, versions: [version], currentVersionId: 'v1' };
+
+  it.each(['pipe', 'vattudalen'])('upgrades existing schema 5 %s files on their next export', shape => {
+    const part = { id: 'part', label: shape, shape, w: 690, h: 180, d: 470 };
+    const snapshot = { ...legacy, customParts: [part] };
+    for (const scene of [legacy, snapshot]) {
+      const saved = migrate({ schemaVersion: 5, doc: {
+        ...scene, versions: [{ ...version, doc: snapshot }],
+      } });
+      expect(saved?.customParts).toHaveLength(scene.customParts.length);
+      expect(saved?.versions[0]?.doc.customParts[0]?.shape).toBe(shape);
+      expect(documentEnvelope(saved!).schemaVersion).toBe(6);
+    }
+    expect(documentEnvelope(design).schemaVersion).toBe(5);
+  });
+
+  it.each([3, 4, 5, 6, '3', '4', '5', '6'])('reads schema %s with history', schemaVersion => {
+    for (const key of ['doc', 'document']) {
+      expect(migrate({ schemaVersion, [key]: design })?.versions[0]?.label).toBe('First');
+    }
+  });
+
+  it.each([2, 7, '7', '6.1', null, {}, -1])('rejects unsupported or malformed version %j', schemaVersion => {
+    expect(migrate({ schemaVersion, doc: design })).toBeNull();
+  });
+
+  it('reads historical unenveloped, aliased and double-encoded files', () => {
+    for (const input of [design, { document: design }, { doc: design }]) {
+      expect(loadFormaText('\uFEFF' + JSON.stringify(JSON.stringify(input))).ok).toBe(true);
+    }
+  });
+
+  it('rejects unknown part shapes in either the scene or its history', () => {
+    const newer = { ...legacy, customParts: [{ id: 'p', shape: 'future-shape' }] };
+    for (const doc of [newer, { ...legacy, versions: [{ ...version, doc: newer }] }]) {
+      expect(migrate({ schemaVersion: 6, doc })).toBeNull();
+    }
   });
 });

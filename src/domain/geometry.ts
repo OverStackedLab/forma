@@ -12,6 +12,7 @@ import {
 import { bodbynPieces, glassFrontPieces } from './bodbyn';
 import { dishwasherPieces } from './dishwasher';
 import { fridgePieces } from './fridge';
+import { sinkPieces } from './vattudalen';
 import { hobPieces } from './hob';
 import type { PanelShape, PartSpec } from './types';
 
@@ -37,6 +38,7 @@ const MM = 1 / 1000;
  * The cache owns the geometry; never dispose it from a rebuild loop.
  */
 export class GeometryCache {
+  private sink: TBufferGeometry | null = null;
   private box: TBufferGeometry | null = null;
   private cylinder: TBufferGeometry | null = null;
   private bagganas: TBufferGeometry | null = null;
@@ -287,6 +289,14 @@ export class GeometryCache {
   }
 
   forShape(shape: PanelShape): TBufferGeometry {
+    if (shape === 'vattudalen') {
+      if (!this.sink) {
+        const pieces = sinkPieces(this.THREE);
+        this.sink = this.mergeGeometries(pieces).scale(1 / 690, 1 / 180, 1 / 470);
+        pieces.forEach(piece => piece.dispose());
+      }
+      return this.sink;
+    }
     if (shape === 'bagganas') return this.unitBagganas();
     if (shape === 'eneryda-knob') return this.unitEnerydaKnob();
     if (shape === 'eneryda') return this.unitEneryda();
@@ -384,6 +394,8 @@ export class GeometryCache {
     this.box = null;
     this.cylinder?.dispose();
     this.cylinder = null;
+    this.sink?.dispose();
+    this.sink = null;
     this.bagganas?.dispose();
     this.bagganas = null;
     this.enerydaKnob?.dispose();

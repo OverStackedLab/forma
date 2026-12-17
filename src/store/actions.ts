@@ -85,7 +85,7 @@ import {
   type DraftCloudLink,
 } from './documentStore';
 import { clearHistory, commit, syncHistoryDocumentMeta, syncHistoryNotes } from './history';
-import { loadFormaText, SCHEMA_VERSION } from './persistence';
+import { documentEnvelope, loadFormaText } from './persistence';
 import { useUiStore } from './uiStore';
 
 export type { AlignEdge };
@@ -1784,7 +1784,7 @@ export function downloadVersion(id: string): void {
   try {
     downloadBlob(
       new Blob(
-        [JSON.stringify({ schemaVersion: SCHEMA_VERSION, doc: document }, null, 2)],
+        [JSON.stringify(documentEnvelope(document), null, 2)],
         { type: 'application/json' },
       ),
       filename,
@@ -1900,7 +1900,7 @@ export function currentDocumentEnvelope() {
     versions: state.versions,
     currentVersionId: state.currentVersionId,
   };
-  return { schemaVersion: SCHEMA_VERSION, doc: document };
+  return documentEnvelope(document);
 }
 
 function serializeCurrentDocument(): string {

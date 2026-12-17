@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The Appliances library includes the VATTUDALEN top-mount sink with a left or right drainboard (#78). Its 690 × 470 mm footprint and 330 × 400 × 180 mm bowl follow the [IKEA dimensions](https://www.ikea.com/ca/en/p/vattudalen-single-bowl-top-mount-sink-stainless-steel-s89158172/). Corner radii, taper, rim, ribs and strainer are approximate.
+  Files and cloud snapshots containing a sink or pipe, including in version history, use schema 6. Older readers refuse these files. Designs using only legacy shapes still export as schema 5. Local autosave uses a separate key so switching back to an older editor preserves the new draft. The updated editor imports the previous local draft on first use.
+
 - BORGHAMN square-bar handle in the hardware library (170 mm, 160 mm centres, IKEA 203.160.46) (IMP-018).
 - BODBYN off-white fronts from the IKEA range (IMP-019): solid doors (25/30/40/45/60 cm widths), drawer fronts, and the 40×40 glass door with a cross-rail. 19 mm thick, 70 mm frame; the 45×80 dishwasher front is IKEA 802.915.52.
 - Four-piece drawer boxes in the library (IMP-021): 18 mm sides, 8 mm bottom and back, sized to sit inside a matching METOD carcass. Decorative fronts stay separate inserts.

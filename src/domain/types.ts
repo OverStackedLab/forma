@@ -50,6 +50,7 @@ export type PanelShape =
   | 'bodbyn-muntin-glass'
   | 'bodbyn-eight-pane-glass'
   | 'fridge'
+  | 'vattudalen'
   | 'hob'
   | 'dishwasher'
   | 'oven';

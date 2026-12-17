@@ -31,7 +31,9 @@ import { createDefaultDocument, useDocumentStore, type DraftCloudLink } from './
 import { useUiStore } from './uiStore';
 import { normalizeSceneLights } from '@/domain/sceneLights';
 
-const STORAGE_KEY = 'forma:doc';
+// Old clients replace their draft even after failing to read it. Keep their key read-only.
+const LEGACY_STORAGE_KEY = 'forma:doc';
+const STORAGE_KEY = 'forma:doc:v6';
 /** A display preference, not document data — its own key, no schema versioning. */
 const DISPLAY_UNIT_KEY = 'forma:displayUnit';
 /** Likewise a view setting: which grid the viewport draws, not part of the design. */
@@ -45,10 +47,18 @@ const LEFT_SIDEBAR_WIDTH_KEY = 'forma:leftSidebarWidth';
  * rotated side panels and Y-axis cylinders. Older parametric formats still
  * have no safe mapping onto the empty-canvas designer.
  */
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 const DEBOUNCE_MS = 600;
 
 type Envelope = { schemaVersion: number; doc: FormaDocument };
+/** Select the minimum safe reader for the complete design, including checkpoints. */
+export function documentEnvelope(doc: FormaDocument): Envelope {
+  const needsV6 = (snapshot: DocumentSnapshot) =>
+    snapshot.customParts.some(part => part.shape === 'vattudalen' || part.shape === 'pipe');
+  const extended = needsV6(doc) || doc.versions.some(version => needsV6(version.doc));
+  return { schemaVersion: extended ? SCHEMA_VERSION : 5, doc };
+}
+
 type AutosaveEnvelope = Envelope & { cloudLink?: DraftCloudLink };
 type UnknownRecord = Record<string, unknown>;
 
@@ -86,11 +96,13 @@ function coerceEnvelope(raw: unknown): { schemaVersion: number; doc: unknown } |
   if (!record) return null;
   const version = readSchemaVersion(record.schemaVersion);
   const nested = record.doc ?? record.document;
-  if (version !== null && asRecord(nested)) return { schemaVersion: version, doc: nested };
-  if (version === null && looksLikeDocument(nested)) {
+  if ('schemaVersion' in record) {
+    return version !== null && looksLikeDocument(nested) ? { schemaVersion: version, doc: nested } : null;
+  }
+  if (looksLikeDocument(nested)) {
     return { schemaVersion: SCHEMA_VERSION, doc: nested };
   }
-  if (version === null && looksLikeDocument(record)) {
+  if (looksLikeDocument(record)) {
     return { schemaVersion: SCHEMA_VERSION, doc: record };
   }
   return null;
@@ -132,8 +144,13 @@ function migrate(raw: unknown): FormaDocument | null {
   const envelope = coerceEnvelope(raw);
   if (!envelope) return null;
 
+  const doc = asRecord(envelope.doc);
+  if (hasUnknownShape(doc) || (Array.isArray(doc?.versions)
+    && doc.versions.some(version => hasUnknownShape(asRecord(version)?.doc)))) return null;
+
   switch (envelope.schemaVersion) {
     case SCHEMA_VERSION:
+    case 5:
       return normalize(envelope.doc);
     case 4:
       return withProductAppearanceDefaults(normalize(envelope.doc));
@@ -193,29 +210,42 @@ function inferredPreset(label: string) {
   return undefined;
 }
 
+const FILE_SHAPES = new Set<string>([
+  'box',
+  'cylinder',
+  'pipe',
+  'bagganas',
+  'eneryda-knob',
+  'eneryda',
+  'borghamn',
+  'enhet-leg',
+  'glass-door',
+  'bodbyn-door',
+  'bodbyn-glass',
+  'bodbyn-muntin-glass',
+  'bodbyn-eight-pane-glass',
+  'fridge',
+  'vattudalen',
+  'hob',
+  'dishwasher',
+  'oven',
+]);
+function isPanelShape(value: unknown): value is CustomPart['shape'] {
+  return typeof value === 'string' && FILE_SHAPES.has(value);
+}
+
+function hasUnknownShape(snapshot: unknown): boolean {
+  const parts = asRecord(snapshot)?.customParts;
+  return Array.isArray(parts) && parts.some(part => {
+    const shape = asRecord(part)?.shape;
+    return typeof shape === 'string' && !isPanelShape(shape);
+  });
+}
+
 function normalizePart(value: unknown): CustomPart | null {
   const part = asRecord(value);
   if (!part || typeof part.id !== 'string' || !part.id || typeof part.label !== 'string') return null;
-  if (
-    part.shape !== 'box'
-    && part.shape !== 'cylinder'
-    && part.shape !== 'pipe'
-    && part.shape !== 'bagganas'
-    && part.shape !== 'eneryda-knob'
-    && part.shape !== 'eneryda'
-    && part.shape !== 'borghamn'
-    && part.shape !== 'enhet-leg'
-    && part.shape !== 'glass-door'
-    && part.shape !== 'bodbyn-door'
-    && part.shape !== 'bodbyn-glass'
-    && part.shape !== 'bodbyn-muntin-glass'
-    && part.shape !== 'bodbyn-eight-pane-glass'
-    && part.shape !== 'fridge'
-    && part.shape !== 'hob'
-    && part.shape !== 'dishwasher'
-    && part.shape !== 'oven'
-  )
-    return null;
+  if (!isPanelShape(part.shape)) return null;
   const clampDimension = (axis: 'w' | 'h' | 'd') => {
     const raw = part[axis];
     if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return null;
@@ -517,7 +547,7 @@ function readCloudLink(value: unknown): DraftCloudLink | undefined {
 
 export function loadDocument(): { doc: FormaDocument; cloudLink?: DraftCloudLink } | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
     const parsed = parseFormaText(raw);
     if (!parsed.ok) return null;
@@ -529,11 +559,21 @@ export function loadDocument(): { doc: FormaDocument; cloudLink?: DraftCloudLink
   }
 }
 
+// Revalidate external changes before replacing a draft. A newer or unreadable
+// payload must survive even if startup opened an empty editor.
+let lastReadableDraft: string | null = null;
 function write(doc: FormaDocument, cloudLink?: DraftCloudLink): void {
   const ui = useUiStore.getState();
   try {
-    const envelope: AutosaveEnvelope = { schemaVersion: SCHEMA_VERSION, doc, cloudLink };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    const previous = localStorage.getItem(STORAGE_KEY);
+    if (previous !== null && previous !== lastReadableDraft && !loadFormaText(previous).ok) {
+      ui.setSaveStatus('error');
+      return;
+    }
+    const envelope: AutosaveEnvelope = { ...documentEnvelope(doc), cloudLink };
+    const serialized = JSON.stringify(envelope);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    lastReadableDraft = serialized;
     ui.setSaveStatus('saved', Date.now());
   } catch {
     // Quota exceeded, private-mode restrictions, or serialization failure.
