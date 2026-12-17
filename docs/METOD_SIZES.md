@@ -33,8 +33,11 @@ Heights exclude legs, plinth and worktop.
 | 80 | 20, 30, 40, 60, 80 |
 | 100 | 40, 60, 80 |
 
-Wall units hang from a separately sold suspension rail. Published depth is the
-system depth with rail (~37 cm); carcass depth without the rail is slightly less.
+Wall units hang from a separately sold suspension rail. The 37 cm shown in the
+table is the nominal system depth, not the depth with the rail installed. For
+the [60 × 37 × 100 cm wall frame (202.055.38)](https://www.ikea.com/es/es/p/metod-armario-pared-blanco-20205538/),
+IKEA Spain lists 366 mm without the rail, 370 mm nominal system depth, and
+376 mm with the rail. Forma models the nominal 370 mm depth.
 
 ## High cabinets
 
