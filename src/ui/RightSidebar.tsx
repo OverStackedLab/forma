@@ -345,20 +345,30 @@ function RotationFields({ partId }: { partId: string }) {
   );
 }
 
-function PipeDimensions({ spec, length, unit }: { spec: PartSpec; length: number; unit: DisplayUnit }) {
-  const diameter = spec.size.x;
-  const wall = clampPipeWallMm(diameter, spec.wallMm);
+function PipeDimensions({ spec, unit }: { spec: PartSpec; unit: DisplayUnit }) {
+  const scale = useDocumentStore((state) => state.transforms[spec.id]?.scale) ?? IDENTITY_TRANSFORM.scale;
+  const length = spec.size.z * scale[2];
+  const diameter = spec.size.x * scale[0];
+  const nominalWall = clampPipeWallMm(spec.size.x, spec.wallMm);
+  const wall = nominalWall * scale[0];
   const diameterRange = convertRange({ ...CUSTOM_PANEL_LIMITS.w, min: Math.max(CUSTOM_PANEL_LIMITS.w.min, wall * 2 + 1) }, unit);
   const lengthRange = convertRange(CUSTOM_PANEL_LIMITS.d, unit);
-  const wallRange = convertRange({ min: MIN_PIPE_WALL_MM, max: maxPipeWallMm(diameter), step: 0.1 }, unit);
-  // Pipe profile values describe its nominal circular cross-section, before gizmo scaling.
+  const wallRange = convertRange({ min: MIN_PIPE_WALL_MM * scale[0], max: maxPipeWallMm(spec.size.x) * scale[0], step: 0.1 }, unit);
   const precise = (mm: number) => Number(fromMm(mm, unit).toFixed(4));
   return (
     <>
+      {Math.abs(scale[0] - scale[1]) > 1e-8 && (
+        <p className="mb-2 text-xs text-ink/60">
+          Oval cross-section. Fields show local X. Local Y measures {precise(spec.size.y * scale[1])} {unit} outside
+          with a {precise(nominalWall * scale[1])} {unit} wall. Editing the diameter makes the pipe round.
+        </p>
+      )}
       <SliderField label="Outside Diameter" value={precise(diameter)} {...diameterRange}
         unit={unit} unitName={DISPLAY_UNIT_NAMES[unit]}
-        onChange={(value) => setCustomPartDim(spec.id, 'w', toMm(value, unit))} />
-      <SliderField label="Length" value={convertedValue(length, unit)} {...lengthRange}
+        onChange={(value) => {
+          if (value !== precise(diameter)) setCustomPartDim(spec.id, 'w', toMm(value, unit));
+        }} />
+      <SliderField label="Length" value={precise(length)} {...lengthRange}
         unit={unit} unitName={DISPLAY_UNIT_NAMES[unit]}
         onChange={(value) => setCustomPartDim(spec.id, 'd', toMm(value, unit))} />
       <SliderField label="Wall Thickness" value={precise(wall)} {...wallRange}
@@ -799,7 +809,7 @@ function PropertiesTab() {
             </p>
           )}
           {selection.spec.shape === 'pipe' ? (
-            <PipeDimensions spec={selection.spec} length={selection.size.d} unit={unit} />
+            <PipeDimensions spec={selection.spec} unit={unit} />
           ) : selection.spec.category === 'hardware' ? (
             isLegHardwareShape(selection.spec.shape) ? (
               <>
