@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma manual • Your first cabinet</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:68rem;padding:0 5%;background:#fcfaf6;color:#28241f;font:1.08rem/1.6 system-ui,sans-serif}
+header,section,footer{padding:2rem 0;border-bottom:1px solid #d9d1c4}
+header small,h3{color:#854619;font-weight:700}
+h1,h2{font:normal clamp(2rem,5vw,3.9rem)/1.1 Georgia,serif;margin:.65em 0}
+h2{font-size:2rem;margin-top:0}
+p,ol,dl{max-width:68ch}li{padding:.35rem 0}ol{padding-left:1.5rem}
+a{color:#17594f;text-underline-offset:.2em}
+nav{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem}nav a{padding:.5rem 0}
+figure{margin:1.6rem 0}img{display:block;width:100%;height:auto;border-radius:.6rem}
+figcaption,footer{font-size:.94rem;color:#595044;padding-top:.6rem}
+dt{font-weight:bold}dd{margin:0 0 1rem}
+:focus-visible{outline:3px solid #b15c12;outline-offset:3px}
+</style>
+<header id="contents">
+<small>FORMA &nbsp; / &nbsp; CUSTOMER MANUAL &nbsp; · &nbsp; 1.0.0</small>
+<h1>Your first cabinet</h1>
+<p>Build a six-piece base cabinet, keep a copy on your computer and check what to cut. Use a desktop browser and a mouse for this exercise. You can complete it without signing in.</p>
+<nav aria-label="Contents">
+<a href="#start">Build</a><a href="#save">Save &amp; reopen</a><a href="#cut">Cut List</a><a href="#edit">Edit &amp; navigate</a><a href="#kitchen">Kitchen fittings</a><a href="#light">Lighting &amp; Render</a><a href="#help">Troubleshooting</a>
+</nav>
+</header>
+<main>
+<section id="start">
+<h2>01 &nbsp; Build the cabinet</h2>
+<ol>
+<li><a href="https://forma-ebon-one.vercel.app/">Open Forma</a> and choose <b>Model</b>. Hover over toolbar icons to see their names. Choose <b>New File</b> (page with a plus). If a design is open, choose <b>Save and continue</b> and keep the download before proceeding.</li>
+<li>Choose <b>CM</b> at the top. Open <b>Library</b> on the left. Under <b>Cabinets</b>, click <b>Base cabinet 60×60 cm</b> once.</li>
+<li>Switch to <b>Assembly</b>. Click the cabinet name if necessary. Its six pieces should be selected together. In <b>Properties</b>, scroll to <b>Cabinet Dimensions</b>. Check <b>Cabinet Width</b> 60, <b>Cabinet Height</b> 80 and <b>Cabinet Depth</b> 60. The two numbers in the cabinet name describe its footprint.</li>
+<li>Under <b>Group Position</b>, enter <b>45</b> in <b>Group X Position</b> and press Enter. This puts the centre at 45 cm along the X axis. Leave <b>Group Y Position</b> at 0 to keep the base on the floor. Click <b>Frame</b> to bring it into view.</li>
+</ol>
+<figure><a href="cabinet.png"><img src="cabinet.png" alt="Selected white cabinet with a single shelf. Six Assembly rows are highlighted and Group X Position reads 45 cm."></a>
+<figcaption>Check the whole cabinet is selected before moving it. Open either screenshot for a larger view.</figcaption></figure>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="save">
+<h2>02 &nbsp; Save and reopen</h2>
+<ol>
+<li>Click <b>Save to File</b> (down arrow into a tray). Enter <b>Practice</b> under <b>Document name</b> and click <b>Save design</b>. Find <b>Practice.forma.json</b> in your browser’s downloads. Forma adds the extension.</li>
+<li>Once you have the file, click <b>New File</b>. Choose <b>Don't save</b> only if you’ve made no changes since downloading the practice copy.</li>
+<li>On the blank design, click <b>Open File</b> (up arrow from a tray). Select the downloaded file. Look for <b>Practice</b> and <b>6 parts</b>. Select the cabinet in Assembly to check that X is still 45 cm.</li>
+</ol>
+<p><b>Autosaved</b> means this browser has kept the current design locally. Reopening Forma in the same browser profile can restore it. Clearing site data or ending a private session can remove it. <b>Save Version</b> keeps a local checkpoint. Use <b>Save to File</b> before switching devices or starting another project. Keep a dated copy somewhere separate and preserve the full <b>.forma.json</b> ending.</p>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="cut">
+<h2>03 &nbsp; Check what to cut</h2>
+<p>Choose <b>Cut List</b>. Under <b>Sheet Goods</b>, read <b>Qty</b> as the number of pieces to make. Two matching sides share one row. Add the bottom, top, back and shelf to reach six pieces in five rows.</p>
+<figure><a href="list.png"><img loading="lazy" src="list.png" alt="Practice cut list showing six pieces, two sheets and 3.3 metres of edge banding. The Side row has quantity two."></a>
+<figcaption>In CM, the back is 0.8 cm thick. The other five pieces are 1.8 cm thick.</figcaption></figure>
+<p>Check width, height and depth (W, H, D) against the unit in the headings. Use <b>Thickness</b> to choose stock, <b>Edge Band</b> to identify edges to cover and <b>Grain</b> to orient each piece. Check the sheet estimate against your cutting layout before buying material.</p>
+<p>Panels and fronts count as sheet goods. Look under <b>Purchased Hardware</b> for ENERYDA knobs, the MATMÄSSIG hob and LAGAN appliances. Order these by quantity. This sample has none.</p>
+<p>Click <b>Export CSV</b> to download <b>cut-list.csv</b> for a spreadsheet. Keep the design file too. Only the design file reopens the editable model.</p>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="edit">
+<h2>Edit and navigate in Model</h2>
+<p>Click outside any number field before using shortcuts. On Mac, use Command in place of Ctrl.</p>
+<dl>
+<dt>Select (Q)</dt><dd>Click a piece or an Assembly row. Shift-click more rows to add or remove pieces. Shift-drag a box in the view to select several. Use <b>Clear</b> to start again.</dd>
+<dt>Move (W), Rotate (E), Scale (R)</dt><dd>Drag an arrow to move along one axis, a ring to turn, or a scale handle to resize. Use arrow keys for small moves. For a cabinet, use its dimension fields to preserve panel thickness. Press Esc to leave a tool.</dd>
+<dt>Undo and Redo</dt><dd>Use the curved arrows at the top, or Ctrl+Z and Ctrl+Shift+Z. Ctrl+D duplicates the selection. Delete removes it.</dd>
+<dt>Look around</dt><dd>In <b>3D</b>, drag empty space to turn the view. Scroll to zoom. Choose <b>Pan</b> (H) and drag to slide the view. Return to Q to select. Use <b>Front</b> for height, <b>Side</b> for depth and <b>Top</b> for spacing. <b>Frame</b> (F) fits the selection or, with nothing selected, the design.</dd>
+</dl>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="kitchen">
+<h2>Fit out a kitchen</h2>
+<h3>Size the cabinet first</h3>
+<p>Add another cabinet from Library. Select its top-level Assembly row and change Cabinet Width, Height or Depth in Properties. Press Enter after each value. Under <b>Shelves</b>, enter the distance from the bottom to the centre of a new shelf and click <b>Add Shelf</b>. For a vertical divider, use <b>Add Panel</b> with the distance from the left to its centre.</p>
+<h3>Place a front and knob</h3>
+<p>Try a <b>Wall cabinet 60×100 cm</b> with a <b>BODBYN off-white door 60×100 cm</b> from <b>Fronts</b>. In Front view, move the door until it is centred over the opening. In Side view, move it along Z to sit just outside the cabinet face. Check the fit in 3D.</p>
+<p>Under <b>Hardware</b>, click <b>ENERYDA knob black 27 mm</b>. Use Front to position it near the opening edge, then Side to bring its base against the door. Check each item separately in Assembly before moving the cabinet again.</p>
+<h3>Change a finish</h3>
+<p>Select the panel or group, check the <b>Editing</b> name, then open <b>Color</b> on the right and choose a swatch such as <b>Oak</b>. Check the Color column in Cut List before exporting again.</p>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="light">
+<h2>Preview lighting in Render</h2>
+<p>In Model, frame the cabinet and click <b>Add Light</b>. Select <b>Point light 1</b> in Assembly. Turn on <b>Light enabled</b>. Raise <b>Light Y Position</b> above the cabinet and use <b>Light X Position</b> and <b>Light Z Position</b> to shift the light across and in front of the shelves.</p>
+<p>Adjust <b>Brightness</b> and <b>Light color</b>. Choose <b>Render</b> to see the result without the light marker. Switch back to Model to adjust it. Use <b>Export Image</b> in Render to keep a picture.</p>
+<a href="#contents">Contents ↑</a>
+</section>
+<section id="help">
+<h2>Find a missing item or file</h2>
+<dl>
+<dt>The view is empty</dt><dd>Return to Model, choose 3D, clear the selection and click Frame. To find one piece, select its Assembly row and frame again.</dd>
+<dt>I can’t select a piece</dt><dd>Show the left sidebar with <b>Toggle left sidebar</b> if needed. Expand the cabinet arrow in Assembly. Use the eye beside a hidden row to show it, then click the row name. Restore Properties with <b>Toggle right sidebar</b>.</dd>
+<dt>I can’t find my download</dt><dd>Check the browser’s downloads history and search your device for <b>.forma.json</b>. Check dates if several copies exist. If you only autosaved, return to the original browser profile. Check <b>Version history</b> for a saved checkpoint and download a copy before opening another design.</dd>
+</dl>
+<a href="#contents">Contents ↑</a>
+</section>
+</main>
+<footer>Forma 1.0.0 · Web build gth-j1O6 · Sample measurements in centimetres</footer>
+</html>
