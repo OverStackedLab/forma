@@ -68,7 +68,7 @@ test('typed and keyboard rotation keep the angle aligned with the saved orientat
   await slider.press('ArrowRight');
   await expect(number).toHaveValue('136');
   await expect.poll(() => page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('forma:doc') ?? '{}');
+    const saved = JSON.parse(localStorage.getItem('forma:doc:v6') ?? '{}');
     const id = saved.doc?.customParts[0]?.id;
     const q = saved.doc?.transforms[id]?.quaternion;
     return q ? Math.abs(q[1]) : 0;

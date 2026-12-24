@@ -13,6 +13,7 @@ export function computePartSpecs(customParts: readonly CustomPart[]): PartSpec[]
     label: p.label,
     size: { x: p.w, y: p.h, z: p.d },
     shape: p.shape,
+    ...(p.shape === 'pipe' ? { wallMm: p.wallMm } : {}),
     category: p.category,
   }));
 }

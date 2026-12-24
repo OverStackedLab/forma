@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { pipeRadialScale } from '@/domain/pipe';
 import type { Transform } from '@/domain/types';
 import type { GizmoMode } from '@/store/uiStore';
 import { applyFaceSnapPlan, computeFaceSnap, type FaceSnapAxis } from './faceSnap';
@@ -99,6 +100,15 @@ export class GizmoController {
 
     this.controls.addEventListener('objectChange', () => {
       if (this.ids.length > 1) this.applyPivotToParts();
+      if (this.mode === 'scale' && this.dragStart) {
+        for (const id of this.ids) {
+          const root = this.builder.getRoot(id);
+          const start = this.dragStart[id]?.scale;
+          if (root?.userData.partShape !== 'pipe' || !start) continue;
+          const radial = pipeRadialScale(start[0], start[1], root.scale.x, root.scale.y);
+          if (radial !== undefined) root.scale.x = root.scale.y = radial;
+        }
+      }
       this.applyLiveFaceSnap();
     });
 

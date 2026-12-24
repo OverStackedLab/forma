@@ -88,8 +88,13 @@ export class ModelBuilder {
         overrides[spec.id]?.color ?? baseColor,
       );
 
+      if (node && node.root.userData.partShape !== spec.shape) {
+        this.removeNode(spec.id, node);
+        node = undefined;
+      }
       if (!node) {
         node = createPartNode(THREE, this.geometries, this.materials, spec, material);
+        node.root.userData.partShape = spec.shape;
         this.partsGroup.add(node.root);
         this.nodes.set(spec.id, node);
       } else {
@@ -120,8 +125,7 @@ export class ModelBuilder {
 
   private removeNode(id: string, node: PartNode): void {
     node.root.removeFromParent();
-    // Geometry and materials are cache-owned and shared — disposing them here
-    // would blank out every other part using them.
+    node.dispose?.(); // Release any private geometry without touching the shared cache.
     this.nodes.delete(id);
   }
 
